@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Welcome to MockTools</title>
+  <style>
+    body { margin: 0; padding: 0; background: #f4f5f7; font-family: 'Segoe UI', Arial, sans-serif; }
+    .wrapper { max-width: 560px; margin: 40px auto; background: #ffffff; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+    .header { background: #1a1d27; padding: 32px 40px; text-align: center; }
+    .header-logo { color: #f97316; font-size: 2rem; margin-bottom: 4px; }
+    .header-title { color: #ffffff; font-size: 1.4rem; font-weight: 700; margin: 0; }
+    .body { padding: 36px 40px; }
+    .greeting { font-size: 1.05rem; color: #1a1d27; font-weight: 600; margin-bottom: 12px; }
+    .text { font-size: 0.92rem; color: #4b5563; line-height: 1.7; margin-bottom: 20px; }
+    .btn-wrapper { text-align: center; margin: 28px 0; }
+    .btn { display: inline-block; background: #f97316; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 8px; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.02em; }
+    .info-box { background: #f4f5f7; border-radius: 10px; padding: 18px 22px; margin-bottom: 20px; }
+    .info-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #e2e4ea; font-size: 0.88rem; }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { color: #6b7280; font-weight: 600; }
+    .info-value { color: #1a1d27; font-weight: 500; }
+    .footer { background: #f4f5f7; padding: 20px 40px; text-align: center; font-size: 0.78rem; color: #9ca3af; }
+    .link { color: #f97316; text-decoration: none; word-break: break-all; }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  <div class="header">
+    <div class="header-logo">⚙️</div>
+    <p class="header-title">Welcome to MockTools</p>
+  </div>
+  <div class="body">
+    <p class="greeting">Hey {{ user.first_name|default:user.username }},</p>
+    <p class="text">
+      Your MockTools account has been created successfully. Before you can log in,
+      please verify your email address by clicking the button below.
+    </p>
+
+    <div class="btn-wrapper">
+      <a href="{{ verify_url }}" class="btn">✉ Verify My Email</a>
+    </div>
+
+    <p class="text">Here's a summary of your account details:</p>
+    <div class="info-box">
+      <div class="info-row">
+        <span class="info-label">Username</span>
+        <span class="info-value">{{ user.username }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Email</span>
+        <span class="info-value">{{ user.email }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Role</span>
+        <span class="info-value">{{ user.role|capfirst }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Registered</span>
+        <span class="info-value">{{ user.created_at|date:"N j, Y" }}</span>
+      </div>
+    </div>
+
+    <p class="text">
+      If the button above doesn't work, copy and paste this link into your browser:
+      <br><a class="link" href="{{ verify_url }}">{{ verify_url }}</a>
+    </p>
+    <p class="text" style="color:#9ca3af;font-size:.82rem;">
+      This verification link expires in 24 hours. If you didn't create this account, you can safely ignore this email.
+    </p>
+  </div>
+  <div class="footer">
+    &copy; MockTools &mdash; <a class="link" href="{{ site_url }}">{{ site_url }}</a><br>
+    You're receiving this because an account was registered with this email address.
+  </div>
+</div>
+</body>
+</html>

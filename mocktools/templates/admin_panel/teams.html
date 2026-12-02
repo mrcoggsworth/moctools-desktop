@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Teams — Admin — MockTools{% endblock %}
+{% block nav_admin %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ap-table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+  .ap-table th { padding:9px 12px; text-align:left; font-weight:600; font-size:0.78rem;
+    text-transform:uppercase; letter-spacing:.05em; color:var(--tf-text-muted);
+    border-bottom:2px solid var(--tf-border); background:var(--tf-surface-2); }
+  .ap-table td { padding:10px 12px; border-bottom:1px solid var(--tf-border); vertical-align:middle; }
+  .ap-table tbody tr:hover { background:var(--tf-surface-2); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tf-page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+  <div>
+    <a href="/admin-panel/" class="tf-tool-badge" style="margin-bottom:8px;display:inline-block;text-decoration:none;">
+      <i class="bi bi-arrow-left"></i> Admin
+    </a>
+    <h1 class="tf-page-title"><i class="bi bi-people-fill" style="color:var(--tf-accent);"></i> Teams</h1>
+    <p class="tf-page-subtitle">Manage teams and their tool access.</p>
+  </div>
+  <button class="tf-btn tf-btn-primary" onclick="TeamsAdmin.openNewModal()">
+    <i class="bi bi-plus-lg"></i> New Team
+  </button>
+</div>
+
+<!-- ── Teams table ──────────────────────────────────────────────────────────── -->
+<div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);overflow:hidden;">
+  <div style="overflow-x:auto;">
+    <table class="ap-table" id="teamsTable">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Slug</th>
+          <th>Description</th>
+          <th>Members</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="teamsTableBody">
+        {% for team in teams %}
+        <tr id="teamRow-{{ team.slug }}">
+          <td>
+            <a href="/admin-panel/teams/{{ team.slug }}/"
+               style="font-weight:600;color:var(--tf-accent);text-decoration:none;">
+              {{ team.name }}
+            </a>
+          </td>
+          <td><code style="font-size:0.8rem;color:var(--tf-text-muted);">{{ team.slug }}</code></td>
+          <td style="color:var(--tf-text-muted);max-width:300px;">
+            {{ team.description|default:"—" }}
+          </td>
+          <td>
+            <span class="tf-tool-badge">{{ team.member_count }} member{{ team.member_count|pluralize }}</span>
+          </td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <a href="/admin-panel/teams/{{ team.slug }}/"
+                 class="tf-btn tf-btn-secondary" style="padding:3px 10px;font-size:0.78rem;">
+                <i class="bi bi-gear-fill"></i> Manage
+              </a>
+              <button class="tf-btn tf-btn-secondary"
+                      style="padding:3px 10px;font-size:0.78rem;color:#ef4444;border-color:rgba(239,68,68,0.3);"
+                      onclick="TeamsAdmin.deleteTeam('{{ team.slug }}', '{{ team.name|escapejs }}')">
+                <i class="bi bi-trash3"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr id="emptyRow"><td colspan="5" style="text-align:center;padding:40px;color:var(--tf-text-muted);">
+          No teams yet. Create one above.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── New Team Modal ───────────────────────────────────────────────────────── -->
+<div id="newTeamModal" style="display:none;position:fixed;inset:0;z-index:1000;
+     background:rgba(0,0,0,0.55);align-items:center;justify-content:center;">
+  <div style="background:var(--tf-surface);border:1px solid var(--tf-border);
+       border-radius:var(--tf-radius);padding:28px;width:100%;max-width:440px;
+       box-shadow:var(--tf-shadow);">
+    <h3 style="margin:0 0 18px;font-size:1rem;font-weight:700;">New Team</h3>
+    <div style="margin-bottom:14px;">
+      <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:5px;color:var(--tf-text-muted);">
+        Team Name <span style="color:#ef4444;">*</span>
+      </label>
+      <input type="text" id="newTeamName" class="tf-input" placeholder="e.g. Red Team"
+             style="width:100%;box-sizing:border-box;">
+    </div>
+    <div style="margin-bottom:20px;">
+      <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:5px;color:var(--tf-text-muted);">
+        Description
+      </label>
+      <textarea id="newTeamDesc" class="tf-input" rows="3" placeholder="Optional description…"
+                style="width:100%;box-sizing:border-box;resize:vertical;"></textarea>
+    </div>
+    <p id="newTeamError" style="color:#ef4444;font-size:0.82rem;margin-bottom:10px;display:none;"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="tf-btn tf-btn-secondary" onclick="TeamsAdmin.closeNewModal()">Cancel</button>
+      <button class="tf-btn tf-btn-primary" onclick="TeamsAdmin.createTeam()">
+        <i class="bi bi-plus-lg"></i> Create Team
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TeamsAdmin = {
+  csrf() { const m = document.cookie.match(/csrftoken=([^;]+)/); return m ? m[1] : ''; },
+  post(url, data) {
+    const fd = new FormData();
+    fd.append('csrfmiddlewaretoken', this.csrf());
+    Object.entries(data).forEach(([k, v]) => fd.append(k, v));
+    return fetch(url, { method: 'POST', body: fd, headers: { 'X-CSRFToken': this.csrf() } })
+      .then(r => r.json());
+  },
+  openNewModal() {
+    document.getElementById('newTeamName').value = '';
+    document.getElementById('newTeamDesc').value = '';
+    document.getElementById('newTeamError').style.display = 'none';
+    const modal = document.getElementById('newTeamModal');
+    modal.style.display = 'flex';
+    setTimeout(() => document.getElementById('newTeamName').focus(), 50);
+  },
+  closeNewModal() {
+    document.getElementById('newTeamModal').style.display = 'none';
+  },
+  createTeam() {
+    const name = document.getElementById('newTeamName').value.trim();
+    const desc = document.getElementById('newTeamDesc').value.trim();
+    const errEl = document.getElementById('newTeamError');
+    if (!name) { errEl.textContent = 'Team name is required.'; errEl.style.display = 'block'; return; }
+    errEl.style.display = 'none';
+    this.post('/admin-panel/teams/', { name, description: desc })
+      .then(data => {
+        if (!data.success) { errEl.textContent = data.error; errEl.style.display = 'block'; return; }
+        this.closeNewModal();
+        // Remove empty row if present
+        const emptyRow = document.getElementById('emptyRow');
+        if (emptyRow) emptyRow.remove();
+        // Insert new row
+        const tbody = document.getElementById('teamsTableBody');
+        const tr = document.createElement('tr');
+        tr.id = 'teamRow-' + data.slug;
+        tr.innerHTML = `
+          <td><a href="/admin-panel/teams/${data.slug}/" style="font-weight:600;color:var(--tf-accent);text-decoration:none;">${data.name}</a></td>
+          <td><code style="font-size:0.8rem;color:var(--tf-text-muted);">${data.slug}</code></td>
+          <td style="color:var(--tf-text-muted);max-width:300px;">${data.description || '—'}</td>
+          <td><span class="tf-tool-badge">0 members</span></td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <a href="/admin-panel/teams/${data.slug}/" class="tf-btn tf-btn-secondary" style="padding:3px 10px;font-size:0.78rem;">
+                <i class="bi bi-gear-fill"></i> Manage
+              </a>
+              <button class="tf-btn tf-btn-secondary"
+                      style="padding:3px 10px;font-size:0.78rem;color:#ef4444;border-color:rgba(239,68,68,0.3);"
+                      onclick="TeamsAdmin.deleteTeam('${data.slug}', '${data.name.replace(/'/g, "\\'")}')">
+                <i class="bi bi-trash3"></i>
+              </button>
+            </div>
+          </td>`;
+        tbody.appendChild(tr);
+        if (window.TFToast) TFToast.show('Team created.', 'success');
+      }).catch(() => { errEl.textContent = 'Network error.'; errEl.style.display = 'block'; });
+  },
+  deleteTeam(slug, name) {
+    if (!confirm(`Delete team "${name}"? This will remove all memberships and tool grants.`)) return;
+    this.post(`/admin-panel/teams/${slug}/delete/`, {})
+      .then(data => {
+        if (!data.success) { alert(data.error); return; }
+        const row = document.getElementById('teamRow-' + slug);
+        if (row) row.remove();
+        if (window.TFToast) TFToast.show('Team deleted.', 'info');
+      }).catch(() => alert('Network error.'));
+  },
+};
+
+// Close modal on backdrop click
+document.getElementById('newTeamModal').addEventListener('click', function(e) {
+  if (e.target === this) TeamsAdmin.closeNewModal();
+});
+</script>
+{% endblock %}

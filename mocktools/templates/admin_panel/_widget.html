@@ -1,0 +1,148 @@
+{# Included by dashboard.html — expects: widget, data #}
+{% load i18n %}
+<div class="col-{{ widget.col_size }} tf-widget-col"
+     id="widget-col-{{ widget.id }}"
+     data-widget-id="{{ widget.id }}"
+     draggable="true">
+
+  <div class="tf-widget-card">
+
+    {# ── Header ─────────────────────────────────────────────────────────────── #}
+    <div class="tf-widget-header tf-widget-drag-handle">
+      <span class="tf-widget-title">{{ widget.title }}</span>
+
+      <div class="tf-widget-controls" onclick="event.stopPropagation()">
+        {% if widget.date_range != 'all' %}
+        <span class="tf-widget-range-badge">
+          <i class="bi bi-calendar3"></i>
+          {% if widget.date_range == '7d' %}7d
+          {% elif widget.date_range == '30d' %}30d
+          {% elif widget.date_range == '90d' %}90d
+          {% elif widget.date_range == 'custom' %}{{ widget.date_from|date:"M j" }}&ndash;{{ widget.date_to|date:"M j" }}
+          {% endif %}
+        </span>
+        {% endif %}
+
+        {# Settings #}
+        <button class="tf-widget-btn tf-widget-settings"
+                title="Widget settings"
+                data-widget-id="{{ widget.id }}">
+          <i class="bi bi-gear-fill"></i>
+        </button>
+
+        {# Resize: shrink #}
+        <button class="tf-widget-btn tf-widget-resize"
+                title="Shrink"
+                data-widget-id="{{ widget.id }}"
+                data-direction="shrink">
+          <i class="bi bi-dash"></i>
+        </button>
+
+        {# Resize: grow #}
+        <button class="tf-widget-btn tf-widget-resize"
+                title="Grow"
+                data-widget-id="{{ widget.id }}"
+                data-direction="grow">
+          <i class="bi bi-plus"></i>
+        </button>
+
+        {# Remove #}
+        <button class="tf-widget-btn tf-widget-remove"
+                title="Remove widget"
+                data-widget-id="{{ widget.id }}">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </div>
+
+    {# ── Body ────────────────────────────────────────────────────────────────── #}
+
+    {# STAT #}
+    {% if widget.widget_type == 'stat' %}
+    <div class="tf-widget-stat-body">
+      <div class="tf-widget-stat-value">{{ data.value|default:0 }}</div>
+      <div class="tf-widget-stat-label">{{ widget.get_data_source_display }}</div>
+    </div>
+
+    {# TABLE #}
+    {% elif widget.widget_type == 'table' %}
+      {% if widget.data_source == 'recent_activity' %}
+        {% if data.logs %}
+        <div class="tf-widget-table-wrap">
+          <table class="tf-widget-table">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Tool</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for log in data.logs %}
+              <tr>
+                <td>
+                  <a href="/admin-panel/users/{{ log.username }}/"
+                     style="color:var(--tf-accent);text-decoration:none;font-weight:600;">
+                    {{ log.username }}
+                  </a>
+                </td>
+                <td>{{ log.tool_name }}</td>
+                <td style="color:var(--tf-text-muted);">{{ log.timestamp|date:"M j, H:i" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="tf-widget-empty">No activity in this period.</p>
+        {% endif %}
+      {% else %}
+        {% if data.rows %}
+        <div class="tf-widget-table-wrap">
+          <table class="tf-widget-table">
+            <thead>
+              <tr>
+                <th>{{ widget.get_data_source_display }}</th>
+                <th style="text-align:right;">Count</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in data.rows %}
+              <tr>
+                <td>{{ row.label }}</td>
+                <td style="text-align:right;">
+                  <span class="tf-tool-badge">{{ row.value }}</span>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="tf-widget-empty">No data for this period.</p>
+        {% endif %}
+      {% endif %}
+
+    {# BAR / LINE / PIE — rendered by Chart.js #}
+    {% elif widget.widget_type in 'bar,line,pie' %}
+      {% if data.rows %}
+      <div class="tf-widget-chart-wrap">
+        <canvas id="chart-{{ widget.id }}"
+                data-type="{{ widget.widget_type }}"
+                data-labels='{% for r in data.rows %}"{{ r.label }}"{% if not forloop.last %},{% endif %}{% endfor %}'
+                data-values='{% for r in data.rows %}{{ r.value }}{% if not forloop.last %},{% endif %}{% endfor %}'>
+        </canvas>
+      </div>
+      {% else %}
+      <p class="tf-widget-empty">No data for this period.</p>
+      {% endif %}
+    {% endif %}
+
+  </div>{# /.tf-widget-card #}
+
+  {# Embedded config for the edit modal — avoids HTML-attribute escaping issues #}
+  <script type="application/json" id="wconf-{{ widget.id }}">
+  {"title":"{{ widget.title|escapejs }}","widget_type":"{{ widget.widget_type }}","data_source":"{{ widget.data_source }}","date_range":"{{ widget.date_range }}","date_from":"{{ widget.date_from|date:'Y-m-d\\TH:i'|default:'' }}","date_to":"{{ widget.date_to|date:'Y-m-d\\TH:i'|default:'' }}","col_size":"{{ widget.col_size }}"}
+  </script>
+
+</div>{# /.col #}

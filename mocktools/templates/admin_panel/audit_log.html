@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}Audit Log — Admin — MockTools{% endblock %}
+{% block nav_admin %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ap-table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+  .ap-table th { padding:9px 12px; text-align:left; font-weight:600; font-size:0.78rem;
+    text-transform:uppercase; letter-spacing:.05em; color:var(--tf-text-muted);
+    border-bottom:2px solid var(--tf-border); background:var(--tf-surface-2); }
+  .ap-table td { padding:10px 12px; border-bottom:1px solid var(--tf-border); vertical-align:middle; }
+  .ap-table tbody tr:hover { background:var(--tf-surface-2); }
+
+  .af-wrap { position:relative; }
+  .af-btn {
+    background:var(--tf-surface-2); border:1px solid var(--tf-border);
+    border-radius:var(--tf-radius-sm); padding:7px 12px; font-size:0.85rem;
+    color:var(--tf-text); min-width:180px; cursor:pointer;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  .af-btn:hover { border-color:var(--tf-accent); }
+  .af-panel {
+    display:none; position:absolute; top:calc(100% + 4px); left:0; z-index:1000;
+    background:var(--tf-surface); border:1px solid var(--tf-border);
+    border-radius:var(--tf-radius-sm); padding:6px; min-width:220px;
+    box-shadow:var(--tf-shadow); max-height:300px; overflow-y:auto;
+  }
+  .af-panel.open { display:block; }
+  .af-item {
+    display:flex; align-items:center; gap:8px; padding:6px 8px; cursor:pointer;
+    border-radius:4px; font-size:0.85rem; font-family:var(--tf-mono);
+  }
+  .af-item:hover { background:var(--tf-surface-2); }
+  .af-item input[type=checkbox] { accent-color:var(--tf-accent); cursor:pointer; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tf-page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+  <div>
+    <a href="/admin-panel/" class="tf-tool-badge" style="margin-bottom:8px;display:inline-block;text-decoration:none;">
+      <i class="bi bi-arrow-left"></i> Admin
+    </a>
+    <h1 class="tf-page-title">Audit Log</h1>
+  </div>
+</div>
+
+<!-- ── Search + filters ────────────────────────────────────────────────────── -->
+<form method="get" class="d-flex flex-wrap gap-2 mb-4">
+  <div class="tf-search-wrap" style="flex:1;min-width:200px;">
+    <i class="bi bi-search"></i>
+    <input type="text" name="q" value="{{ q }}" class="tf-search-input" placeholder="Search username…" autocomplete="off">
+  </div>
+
+  <div class="af-wrap" id="afWrap">
+    <button type="button" class="af-btn" id="afBtn" onclick="afToggle()">
+      <span id="afLabel">{% if tool_filters %}{{ tool_filters|length }} tool{{ tool_filters|length|pluralize }} selected{% else %}All tools{% endif %}</span>
+      <i class="bi bi-chevron-down" style="font-size:0.75rem;"></i>
+    </button>
+    <div class="af-panel" id="afPanel">
+      {% for slug in tool_slugs %}
+      <label class="af-item">
+        <input type="checkbox" name="tool" value="{{ slug }}"
+               {% if slug in tool_filters %}checked{% endif %}
+               onchange="afUpdateLabel()">
+        {{ slug }}
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <button type="submit" class="tf-btn tf-btn-primary"><i class="bi bi-funnel"></i> Filter</button>
+  {% if q or tool_filters %}
+  <a href="/admin-panel/audit/" class="tf-btn tf-btn-secondary">Clear</a>
+  {% endif %}
+</form>
+
+<!-- ── Log table ────────────────────────────────────────────────────────────── -->
+<div id="audit-log" style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);overflow:hidden;">
+  <div style="overflow-x:auto;">
+    <table class="ap-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Tool</th>
+          <th>IP Address</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody id="auditLogBody">
+        {% for log in logs %}
+        <tr>
+          <td>
+            <a href="/admin-panel/users/{{ log.username }}/"
+               style="font-weight:600;color:var(--tf-accent);text-decoration:none;">
+              {{ log.username }}
+            </a>
+          </td>
+          <td>
+            <span style="display:inline-flex;align-items:center;gap:6px;">
+              <i class="bi bi-tools" style="color:var(--tf-text-muted);"></i>
+              {{ log.tool_name }}
+            </span>
+          </td>
+          <td style="font-family:var(--tf-mono);font-size:0.78rem;color:var(--tf-text-muted);">
+            {{ log.ip_address|default:"—" }}
+          </td>
+          <td style="color:var(--tf-text-muted);white-space:nowrap;">
+            {{ log.timestamp|date:"M j, Y H:i" }}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" style="text-align:center;padding:40px;color:var(--tf-text-muted);">
+          No log entries match your filters.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="auditLogPagination" style="margin-top:16px;"></div>
+
+<script>
+function afToggle() {
+  document.getElementById('afPanel').classList.toggle('open');
+}
+function afUpdateLabel() {
+  const checked = document.querySelectorAll('#afPanel input[type=checkbox]:checked');
+  document.getElementById('afLabel').textContent =
+    checked.length === 0 ? 'All tools' :
+    checked.length + ' tool' + (checked.length === 1 ? '' : 's') + ' selected';
+}
+document.addEventListener('click', function(e) {
+  const wrap = document.getElementById('afWrap');
+  if (wrap && !wrap.contains(e.target)) {
+    document.getElementById('afPanel').classList.remove('open');
+  }
+});
+
+{% if logs %}
+(function () {
+  const tbody  = document.getElementById('auditLogBody');
+  const pageEl = document.getElementById('auditLogPagination');
+  if (!tbody || !pageEl) return;
+
+  const rows   = Array.from(tbody.querySelectorAll('tr'));
+  let pageSize = 25;
+  let current  = 1;
+
+  function totalPages() { return Math.max(1, Math.ceil(rows.length / pageSize)); }
+
+  function render() {
+    const total = totalPages();
+    if (current > total) current = total;
+    const start = (current - 1) * pageSize;
+    const end   = start + pageSize;
+    rows.forEach((r, i) => { r.style.display = (i >= start && i < end) ? '' : 'none'; });
+
+    const pages = [];
+    if (total <= 7) {
+      for (let i = 1; i <= total; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (current > 3) pages.push('…');
+      for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) pages.push(i);
+      if (current < total - 2) pages.push('…');
+      pages.push(total);
+    }
+
+    let html = '<div class="tf-pagination">';
+    html += `<button class="tf-page-btn" data-page="${current - 1}" ${current === 1 ? 'disabled' : ''}><i class="bi bi-chevron-left"></i></button>`;
+    pages.forEach(p => {
+      if (p === '…') {
+        html += '<button class="tf-page-btn" disabled>…</button>';
+      } else {
+        html += `<button class="tf-page-btn${p === current ? ' active' : ''}" data-page="${p}">${p}</button>`;
+      }
+    });
+    html += `<button class="tf-page-btn" data-page="${current + 1}" ${current === total ? 'disabled' : ''}><i class="bi bi-chevron-right"></i></button>`;
+    html += '<span class="tf-page-sizer">Show: <select class="tf-page-size-select" id="auditPageSizeSelect">';
+    [25, 50, 100, 200].forEach(n => {
+      html += `<option value="${n}"${n === pageSize ? ' selected' : ''}>${n}</option>`;
+    });
+    html += '</select></span></div>';
+    pageEl.innerHTML = html;
+
+    pageEl.querySelectorAll('[data-page]').forEach(btn => {
+      btn.addEventListener('click', function () {
+        current = parseInt(this.dataset.page, 10);
+        render();
+        document.getElementById('audit-log').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+    document.getElementById('auditPageSizeSelect').addEventListener('change', function () {
+      pageSize = parseInt(this.value, 10);
+      current  = 1;
+      render();
+    });
+  }
+
+  render();
+})();
+{% endif %}
+</script>
+{% endblock %}

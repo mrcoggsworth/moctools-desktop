@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Admin — MockTools{% endblock %}
+{% block nav_admin %}active{% endblock %}
+
+{% block content %}
+<div class="tf-page-header">
+  <h1 class="tf-page-title"><i class="bi bi-shield-lock-fill" style="color:var(--tf-accent);"></i> Admin Panel</h1>
+  <p class="tf-page-subtitle">Site management and oversight.</p>
+</div>
+
+<!-- ── Stat cards ──────────────────────────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+  <div class="col-6">
+    <div class="tf-stat-card">
+      <div class="tf-stat-icon indigo"><i class="bi bi-people-fill"></i></div>
+      <div class="tf-stat-value">{{ total_users }}</div>
+      <div class="tf-stat-label">Total Users</div>
+    </div>
+  </div>
+  <div class="col-6">
+    <div class="tf-stat-card">
+      <div class="tf-stat-icon emerald"><i class="bi bi-person-check-fill"></i></div>
+      <div class="tf-stat-value">{{ active_count }}</div>
+      <div class="tf-stat-label">Active</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Quick links ─────────────────────────────────────────────────────────── -->
+<div class="tf-tools-grid mb-4">
+  <div class="tf-tool-card" onclick="window.location.href='/admin-panel/users/'">
+    <div class="tf-tool-card-header">
+      <div class="tf-tool-icon indigo"><i class="bi bi-people-fill"></i></div>
+    </div>
+    <div class="tf-tool-name">Manage Users</div>
+    <div class="tf-tool-desc">View, search, and edit user roles and status.</div>
+    <span class="tf-tool-badge">{{ total_users }} user{{ total_users|pluralize }}</span>
+  </div>
+  <div class="tf-tool-card" onclick="window.location.href='/admin-panel/audit/'">
+    <div class="tf-tool-card-header">
+      <div class="tf-tool-icon emerald"><i class="bi bi-clock-history"></i></div>
+    </div>
+    <div class="tf-tool-name">Audit Log</div>
+    <div class="tf-tool-desc">Full history of all tool usage across all users.</div>
+    <span class="tf-tool-badge">All users</span>
+  </div>
+  <div class="tf-tool-card" onclick="window.location.href='/admin-panel/tools/'">
+    <div class="tf-tool-card-header">
+      <div class="tf-tool-icon indigo"><i class="bi bi-toggles"></i></div>
+    </div>
+    <div class="tf-tool-name">Tool Access</div>
+    <div class="tf-tool-desc">Control which roles and teams can see and use each tool.</div>
+    <span class="tf-tool-badge">Per-role permissions</span>
+  </div>
+  <div class="tf-tool-card" onclick="window.location.href='/admin-panel/roles/'">
+    <div class="tf-tool-card-header">
+      <div class="tf-tool-icon emerald"><i class="bi bi-person-badge-fill"></i></div>
+    </div>
+    <div class="tf-tool-name">Roles</div>
+    <div class="tf-tool-desc">Create, rename, and delete roles assigned to users.</div>
+    <span class="tf-tool-badge">Role management</span>
+  </div>
+  <div class="tf-tool-card" onclick="window.location.href='/admin-panel/teams/'">
+    <div class="tf-tool-card-header">
+      <div class="tf-tool-icon indigo"><i class="bi bi-people-fill"></i></div>
+    </div>
+    <div class="tf-tool-name">Teams</div>
+    <div class="tf-tool-desc">Create teams, assign managers, and control per-team tool access.</div>
+    <span class="tf-tool-badge">Team management</span>
+  </div>
+</div>
+
+<!-- ── Role + Team breakdown ────────────────────────────────────────────────── -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-2">
+    <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:20px;height:100%;">
+      <div class="tf-section-header" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;">
+        <span><i class="bi bi-person-badge-fill"></i> Users by Role</span>
+        <a href="/admin-panel/roles/" class="tf-tool-badge" style="text-decoration:none;font-size:0.72rem;">Manage</a>
+      </div>
+      {% for role_val, role_label in role_choices %}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--tf-border);">
+        <span style="font-size:0.88rem;">{{ role_label }}</span>
+        <span class="tf-tool-badge" id="roleCount-{{ role_val }}">0</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-2">
+    <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:20px;height:100%;">
+      <div class="tf-section-header" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;">
+        <span><i class="bi bi-people-fill"></i> Users by Team</span>
+        <a href="/admin-panel/teams/" class="tf-tool-badge" style="text-decoration:none;font-size:0.72rem;">Manage</a>
+      </div>
+      {% if team_member_counts %}
+      {% for t in team_member_counts %}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--tf-border);">
+        <a href="/admin-panel/teams/{{ t.slug }}/" style="font-size:0.88rem;color:var(--tf-text);text-decoration:none;">{{ t.name }}</a>
+        <span class="tf-tool-badge">{{ t.count }}</span>
+      </div>
+      {% endfor %}
+      {% else %}
+      <p style="color:var(--tf-text-muted);font-size:0.85rem;">No teams yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ── Recent activity ──────────────────────────────────────────────────── -->
+  <div class="col-lg-8">
+    <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:20px;">
+      <div class="tf-section-header" style="margin-bottom:14px;display:flex;justify-content:space-between;">
+        <span><i class="bi bi-activity"></i> Recent Activity</span>
+        <a href="/admin-panel/audit/" class="tf-tool-badge" style="text-decoration:none;">View all</a>
+      </div>
+      {% if recent_logs %}
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
+          <thead>
+            <tr style="border-bottom:2px solid var(--tf-border);color:var(--tf-text-muted);">
+              <th style="padding:6px 10px;text-align:left;">User</th>
+              <th style="padding:6px 10px;text-align:left;">Tool</th>
+              <th style="padding:6px 10px;text-align:left;">Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in recent_logs %}
+            <tr style="border-bottom:1px solid var(--tf-border);">
+              <td style="padding:7px 10px;">
+                <a href="/admin-panel/users/{{ log.username }}/" style="color:var(--tf-accent);text-decoration:none;font-weight:600;">{{ log.username }}</a>
+              </td>
+              <td style="padding:7px 10px;">{{ log.tool_name }}</td>
+              <td style="padding:7px 10px;color:var(--tf-text-muted);">{{ log.timestamp|date:"M j, H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p style="color:var(--tf-text-muted);font-size:0.88rem;">No activity yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+// Populate role counts from server data
+const roleCounts = {{ role_counts|safe }};
+Object.entries(roleCounts).forEach(([role, count]) => {
+  const el = document.getElementById('roleCount-' + role);
+  if (el) el.textContent = count;
+});
+</script>
+{% endblock %}

@@ -1,0 +1,305 @@
+{% with user_theme=user.theme|default:"ember" %}<!DOCTYPE html>
+<html lang="en"
+  data-theme="{{ user_theme }}"
+  data-bs-theme="{% if user_theme == 'midnight' or user_theme == 'terminal' or user_theme == 'dracula' or user_theme == 'abyss' or user_theme == 'cyberpunk' %}dark{% else %}light{% endif %}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}MockTools{% endblock %}</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Custom CSS -->
+  <link href="/static/css/main.css" rel="stylesheet">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     AUTHENTICATED LAYOUT — sidebar + main
+     ═════════════════════════════════════════════════════════════════════════ -->
+
+<div class="tf-wrapper">
+
+  <!-- ── Sidebar ─────────────────────────────────────────────────────────── -->
+  <aside class="tf-sidebar" id="tfSidebar">
+
+    <!-- Brand -->
+    <div class="tf-sidebar-brand">
+      <span class="tf-logo">
+        <i class="bi bi-cpu-fill"></i>
+        <span class="tf-logo-text">MockTools</span>
+      </span>
+      <button class="tf-collapse-btn" id="sidebarToggle" title="Collapse sidebar">
+        <i class="bi bi-layout-sidebar-reverse"></i>
+      </button>
+    </div>
+
+    <!-- Nav links -->
+    <nav class="tf-nav">
+      <a href="/dashboard/" class="tf-nav-link {% block nav_dashboard %}{% endblock %}">
+        <i class="bi bi-grid-1x2-fill"></i>
+        <span>Dashboard</span>
+      </a>
+      <a href="/dashboard/#tf-favorites" class="tf-nav-link">
+        <i class="bi bi-star-fill"></i>
+        <span>Favorites</span>
+      </a>
+      {% if is_team_manager %}
+      <a href="/teams/" class="tf-nav-link {% block nav_teams %}{% endblock %}">
+        <i class="bi bi-people-fill"></i>
+        <span>My Teams</span>
+      </a>
+      {% endif %}
+      {% if user.role == 'admin' %}
+      <a href="/admin-panel/" class="tf-nav-link {% block nav_admin %}{% endblock %}">
+        <i class="bi bi-shield-lock-fill"></i>
+        <span>Admin</span>
+      </a>
+      {% endif %}
+      <button class="tf-nav-link tf-palette-btn" id="cmdPaletteOpen" title="Search tools (Ctrl+K)">
+        <i class="bi bi-search"></i>
+        <span class="tf-palette-nav-label">Search Tools<kbd>⌘K</kbd></span>
+      </button>
+    </nav>
+
+    <!-- Spacer -->
+    <div class="tf-sidebar-spacer"></div>
+
+    <!-- Theme picker -->
+    <div id="themePickerWrap" style="padding:0 10px 6px;position:relative;">
+      <button class="tf-nav-link" id="themePickerBtn" title="Change theme"
+              onclick="ThemePicker.toggle()"
+              style="width:100%;justify-content:flex-start;">
+        <i class="bi bi-palette-fill"></i>
+        <span id="themePickerLabel">Theme</span>
+      </button>
+      <div id="themePickerPanel" style="display:none;padding:10px 4px 4px;">
+        <div id="themeSwatchGrid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">
+          {% with t=user.theme|default:"ember" %}
+          <button class="tf-swatch{% if t == 'ember' %} active{% endif %}"
+                  onclick="ThemePicker.set('ember')" title="Ember"
+                  style="width:26px;height:26px;border-radius:50%;background:#f97316;border:2px solid {% if t == 'ember' %}#fff{% else %}transparent{% endif %};cursor:pointer;outline:{% if t == 'ember' %}2px solid #f97316{% else %}none{% endif %};outline-offset:2px;"></button>
+          <button class="tf-swatch{% if t == 'midnight' %} active{% endif %}"
+                  onclick="ThemePicker.set('midnight')" title="Midnight"
+                  style="width:26px;height:26px;border-radius:50%;background:#818cf8;border:2px solid {% if t == 'midnight' %}#fff{% else %}transparent{% endif %};cursor:pointer;outline:{% if t == 'midnight' %}2px solid #818cf8{% else %}none{% endif %};outline-offset:2px;"></button>
+          <button class="tf-swatch{% if t == 'terminal' %} active{% endif %}"
+                  onclick="ThemePicker.set('terminal')" title="Terminal"
+                  style="width:26px;height:26px;border-radius:50%;background:#4ade80;border:2px solid {% if t == 'terminal' %}#fff{% else %}transparent{% endif %};cursor:pointer;outline:{% if t == 'terminal' %}2px solid #4ade80{% else %}none{% endif %};outline-offset:2px;"></button>
+          <button class="tf-swatch{% if t == 'arctic' %} active{% endif %}"
+                  onclick="ThemePicker.set('arctic')" title="Arctic"
+                  style="width:26px;height:26px;border-radius:50%;background:#0ea5e9;border:2px solid {% if t == 'arctic' %}#fff{% else %}transparent{% endif %};cursor:pointer;outline:{% if t == 'arctic' %}2px solid #0ea5e9{% else %}none{% endif %};outline-offset:2px;"></button>
+          <button class="tf-swatch{% if t == 'rose' %} active{% endif %}"
+                  onclick="ThemePicker.set('rose')" title="Rose"
+                  style="width:26px;height:26px;border-radius:50%;background:#f43f5e;border:2px solid {% if t == 'rose' %}#fff{% else %}transparent{% endif %};cursor:pointer;outline:{% if t == 'rose' %}2px solid #f43f5e{% else %}none{% endif %};outline-offset:2px;"></button>
+          <button class="tf-swatch{% if t == 'dracula' %} active{% endif %}"
+                  onclick="ThemePicker.set('dracula')" title="Dracula"
+                  style="width:26px;height:26px;border-radius:50%;background:#bd93f9;border:2px solid {% if t == 'dracula' %}#fff{% else %}transparent{% endif %};cursor:pointer;outline:{% if t == 'dracula' %}2px solid #bd93f9{% else %}none{% endif %};outline-offset:2px;"></button>
+          <button class="tf-swatch{% if t == 'abyss' %} active{% endif %}"
+                  onclick="ThemePicker.set('abyss')" title="Abyss"
+                  style="width:26px;height:26px;border-radius:50%;background:#22d3ee;border:2px solid {% if t == 'abyss' %}#fff{% else %}transparent{% endif %};cursor:pointer;outline:{% if t == 'abyss' %}2px solid #22d3ee{% else %}none{% endif %};outline-offset:2px;"></button>
+          <button class="tf-swatch{% if t == 'sage' %} active{% endif %}"
+                  onclick="ThemePicker.set('sage')" title="Sage"
+                  style="width:26px;height:26px;border-radius:50%;background:#16a34a;border:2px solid {% if t == 'sage' %}#fff{% else %}transparent{% endif %};cursor:pointer;outline:{% if t == 'sage' %}2px solid #16a34a{% else %}none{% endif %};outline-offset:2px;"></button>
+          <button class="tf-swatch{% if t == 'sunset' %} active{% endif %}"
+                  onclick="ThemePicker.set('sunset')" title="Sunset"
+                  style="width:26px;height:26px;border-radius:50%;background:#f59e0b;border:2px solid {% if t == 'sunset' %}#fff{% else %}transparent{% endif %};cursor:pointer;outline:{% if t == 'sunset' %}2px solid #f59e0b{% else %}none{% endif %};outline-offset:2px;"></button>
+          <button class="tf-swatch{% if t == 'cyberpunk' %} active{% endif %}"
+                  onclick="ThemePicker.set('cyberpunk')" title="Cyberpunk"
+                  style="width:26px;height:26px;border-radius:50%;background:#f7e000;border:2px solid {% if t == 'cyberpunk' %}#fff{% else %}transparent{% endif %};cursor:pointer;outline:{% if t == 'cyberpunk' %}2px solid #f7e000{% else %}none{% endif %};outline-offset:2px;"></button>
+          {% endwith %}
+        </div>
+        <div id="themeHint" style="text-align:center;font-size:0.65rem;color:var(--tf-sidebar-text);min-height:1.1em;padding-top:6px;letter-spacing:0.04em;text-transform:capitalize;opacity:0.75;"></div>
+      </div>
+    </div>
+
+    <!-- User card -->
+    <div class="tf-sidebar-user">
+      <a href="/accounts/profile/" class="tf-avatar tf-avatar-link" title="My Account">{{ user.username|slice:":2"|upper }}</a>
+      <div class="tf-user-info">
+        <div class="tf-user-name">{{ user.username }}</div>
+      </div>
+      <form method="post" action="/accounts/logout/" style="display:contents;">
+        {% csrf_token %}
+        <button type="submit" class="tf-logout-btn" title="Logout">
+          <i class="bi bi-box-arrow-right"></i>
+        </button>
+      </form>
+    </div>
+
+  </aside>
+
+  <!-- ── Main content ────────────────────────────────────────────────────── -->
+  <main class="tf-main" id="tfMain">
+    <div class="tf-content">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+</div>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     COMMAND PALETTE
+     ════════════════════════════════════════════════════════════════════════ -->
+<div class="tf-palette-backdrop" id="cmdPaletteBackdrop" aria-hidden="true"></div>
+<div class="tf-palette" id="cmdPalette" role="dialog" aria-modal="true" aria-label="Search tools">
+  <div class="tf-palette-inner">
+    <div class="tf-palette-search-row">
+      <i class="bi bi-search tf-palette-search-icon"></i>
+      <input type="text" id="cmdPaletteInput" class="tf-palette-input"
+             placeholder="Search tools…" autocomplete="off" spellcheck="false">
+      <kbd class="tf-palette-esc-hint">Esc</kbd>
+    </div>
+    <ul class="tf-palette-results" id="cmdPaletteResults" role="listbox"></ul>
+    <div class="tf-palette-empty" id="cmdPaletteEmpty" style="display:none;">
+      <i class="bi bi-slash-circle"></i>
+      <span>No tools match your search.</span>
+    </div>
+    <div class="tf-palette-footer">
+      <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+      <span><kbd>↵</kbd> open</span>
+      <span><kbd>Esc</kbd> close</span>
+    </div>
+  </div>
+</div>
+
+<!-- Tool data for command palette -->
+<script id="tfToolsData" type="application/json">
+[{% for tool in user_tools %}{"slug":"{{ tool.slug }}","name":"{{ tool.name }}","description":"{{ tool.description|escapejs }}","icon":"{{ tool.icon }}","category":"{{ tool.category }}","color":"{{ tool.color }}"{% if tool.page_url %},"page_url":"{{ tool.page_url }}"{% endif %}}{% if not forloop.last %},{% endif %}{% endfor %}]
+</script>
+
+<!-- ════════════════════════════════════════════════════════════════════════
+     TOOL MODALS — available on all authenticated pages
+     ════════════════════════════════════════════════════════════════════════ -->
+
+{# Spec-driven modals — auto-generated from ToolSpec definitions #}
+{% for spec in all_specs %}
+  {% include "tools/_modal_spec.html" with spec=spec %}
+{% endfor %}
+
+{# Bespoke modals — custom UX that doesn't fit the generic framework #}
+{% include "tools/modal_regex_tester.html" %}
+{% include "tools/modal_jwt_decoder.html" %}
+{% include "tools/modal_cyberchef.html" %}
+{% include "tools/modal_color_picker.html" %}
+
+{% else %}
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     UNAUTHENTICATED LAYOUT — centered card
+     ═════════════════════════════════════════════════════════════════════════ -->
+<div class="tf-auth-wrapper">
+  <div class="tf-auth-brand">
+    <i class="bi bi-cpu-fill"></i>
+    <span>MockTools</span>
+  </div>
+  {% block auth_content %}{% endblock %}
+</div>
+{% endif %}
+
+<!-- ── Toast container ──────────────────────────────────────────────────────── -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer"></div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Theme + sidebar JS -->
+<script src="/static/js/theme.js"></script>
+<script src="/static/js/sidebar.js"></script>
+<script src="/static/js/toast.js"></script>
+{% if user.is_authenticated %}
+<script src="/static/js/tools.js"></script>
+<script src="/static/js/export.js"></script>
+<script src="/static/js/command_palette.js"></script>
+{% endif %}
+{% block extra_js %}{% endblock %}
+{% if user.is_authenticated %}
+<script>
+const ThemePicker = {
+  _darkThemes: ['midnight','terminal','dracula','abyss','cyberpunk'],
+  _committed: document.documentElement.getAttribute('data-theme') || 'ember',
+  _csrf() { const m = document.cookie.match(/csrftoken=([^;]+)/); return m ? m[1] : ''; },
+  _docListener: null,
+  _applyLocally(theme) {
+    const html = document.documentElement;
+    html.setAttribute('data-theme', theme);
+    html.setAttribute('data-bs-theme', this._darkThemes.includes(theme) ? 'dark' : 'light');
+    document.querySelectorAll('.tf-swatch').forEach(btn => {
+      const isActive = btn.title.toLowerCase() === theme;
+      btn.style.outline = isActive ? '2px solid ' + btn.style.background : 'none';
+      btn.style.borderColor = isActive ? '#fff' : 'transparent';
+    });
+  },
+  toggle() {
+    const p = document.getElementById('themePickerPanel');
+    if (p.style.display !== 'none') { this.close(); return; }
+    const sidebar = document.getElementById('tfSidebar');
+    if (sidebar && sidebar.classList.contains('collapsed')) {
+      const btn = document.getElementById('themePickerBtn');
+      const r = btn.getBoundingClientRect();
+      Object.assign(p.style, {
+        position: 'fixed', left: (sidebar.offsetWidth + 8) + 'px', top: r.top + 'px',
+        zIndex: '9999', background: 'var(--tf-sidebar-bg)',
+        border: '1px solid rgba(255,255,255,0.14)', borderRadius: '8px',
+        padding: '10px', boxShadow: '0 8px 32px rgba(0,0,0,0.45)',
+      });
+    } else {
+      Object.assign(p.style, {
+        position: '', left: '', top: '', zIndex: '',
+        background: '', border: '', borderRadius: '',
+        padding: '10px 4px 4px', boxShadow: '',
+      });
+    }
+    p.style.display = 'block';
+    this._docListener = (e) => {
+      if (!document.getElementById('themePickerWrap').contains(e.target)) this.close();
+    };
+    setTimeout(() => document.addEventListener('click', this._docListener), 0);
+  },
+  close() {
+    document.getElementById('themePickerPanel').style.display = 'none';
+    if (this._docListener) {
+      document.removeEventListener('click', this._docListener);
+      this._docListener = null;
+    }
+  },
+  set(theme) {
+    const fd = new FormData();
+    fd.append('theme', theme);
+    fetch('/accounts/set-theme/', {
+      method: 'POST', body: fd,
+      headers: { 'X-CSRFToken': this._csrf() }
+    }).then(r => r.json()).then(data => {
+      if (!data.success) { this._applyLocally(this._committed); return; }
+      this._committed = theme;
+      this._applyLocally(theme);
+    });
+  },
+};
+// Hint label + live preview on swatch hover
+(function () {
+  const grid = document.getElementById('themeSwatchGrid');
+  const hint = document.getElementById('themeHint');
+  if (!grid || !hint) return;
+  grid.addEventListener('mouseover', function (e) {
+    const btn = e.target.closest('.tf-swatch');
+    if (!btn) return;
+    hint.textContent = btn.title;
+    ThemePicker._applyLocally(btn.title.toLowerCase());
+  });
+  grid.addEventListener('mouseout', function (e) {
+    if (!e.target.closest('.tf-swatch')) return;
+    if (!grid.contains(e.relatedTarget) || !e.relatedTarget.closest('.tf-swatch')) {
+      hint.textContent = '';
+      ThemePicker._applyLocally(ThemePicker._committed);
+    }
+  });
+})();
+</script>
+{% endif %}
+</body>
+</html>
+{% endwith %}

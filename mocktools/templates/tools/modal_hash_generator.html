@@ -1,0 +1,62 @@
+<!-- ════════════════════════════════════ Hash Generator Modal ═════════════ -->
+<div class="modal fade tf-modal" id="modal-hash-generator" tabindex="-1" aria-labelledby="hashModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <div class="tf-tool-icon indigo" style="width:38px;height:38px;font-size:1.1rem;">
+            <i class="bi bi-fingerprint"></i>
+          </div>
+          <h5 class="modal-title" id="hashModalLabel">Hash Generator</h5>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- Input -->
+        <div class="mb-3">
+          <label class="tf-form-label">Input Text</label>
+          <textarea id="hashInput" class="tf-input" rows="4"
+                    placeholder="Enter text to hash…" spellcheck="false"></textarea>
+        </div>
+
+        <!-- HMAC key -->
+        <div class="mb-4">
+          <label class="tf-form-label">HMAC Secret Key <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--tf-text-muted);">(optional)</span></label>
+          <input type="text" id="hashHmacKey" class="tf-input"
+                 placeholder="Leave blank for plain hash" autocomplete="off" spellcheck="false">
+        </div>
+
+        <!-- Results -->
+        <div id="hashResults" style="display:none;">
+          <label class="tf-form-label" id="hashResultsLabel">Hashes</label>
+          <div id="hashList"></div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer gap-2">
+        <div class="dropdown me-auto">
+          <button class="tf-btn tf-btn-secondary tf-export-toggle" type="button"
+                  id="hashExportBtn" data-bs-toggle="dropdown" aria-expanded="false" disabled>
+            <i class="bi bi-download"></i> Export
+          </button>
+          <ul class="dropdown-menu tf-export-menu">
+            <li><button class="dropdown-item" onclick="TFExport.download('hash-generator','json')"><i class="bi bi-filetype-json me-2"></i>JSON</button></li>
+            <li><button class="dropdown-item" onclick="TFExport.download('hash-generator','csv')"><i class="bi bi-filetype-csv me-2"></i>CSV</button></li>
+            <li><button class="dropdown-item" onclick="TFExport.download('hash-generator','excel')"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Excel</button></li>
+          </ul>
+        </div>
+        <button class="tf-btn tf-btn-secondary" onclick="TFTools.hashClear()">
+          <i class="bi bi-x-lg"></i> Clear
+        </button>
+        <button class="tf-btn tf-btn-primary" onclick="TFTools.runHash()" id="hashRunBtn">
+          <i class="bi bi-fingerprint"></i> Hash
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% block title %}Activity Log — {{ team.name }} — MockTools{% endblock %}
+{% block nav_teams %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ap-table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+  .ap-table th { padding:9px 12px; text-align:left; font-weight:600; font-size:0.78rem;
+    text-transform:uppercase; letter-spacing:.05em; color:var(--tf-text-muted);
+    border-bottom:2px solid var(--tf-border); background:var(--tf-surface-2); }
+  .ap-table td { padding:10px 12px; border-bottom:1px solid var(--tf-border); vertical-align:middle; }
+  .ap-table tbody tr:hover { background:var(--tf-surface-2); }
+
+  .log-tabs { display:flex; gap:0; border-bottom:2px solid var(--tf-border); margin-bottom:20px; }
+  .log-tab { padding:9px 20px; font-size:0.88rem; font-weight:600; cursor:pointer;
+    border-bottom:2px solid transparent; margin-bottom:-2px; color:var(--tf-text-muted);
+    transition:color .15s, border-color .15s; background:none;
+    border-top:none; border-left:none; border-right:none; }
+  .log-tab:hover { color:var(--tf-text); }
+  .log-tab.active { color:var(--tf-accent); border-bottom-color:var(--tf-accent); }
+  .log-pane { display:none; }
+  .log-pane.active { display:block; }
+
+  .action-badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:0.72rem;
+    font-weight:600; }
+  .action-member_added    { background:rgba(16,185,129,.12); color:#10b981; }
+  .action-member_removed  { background:rgba(239,68,68,.12);  color:#ef4444; }
+  .action-manager_granted { background:rgba(99,102,241,.12); color:var(--tf-accent); }
+  .action-manager_revoked { background:rgba(107,114,128,.12);color:#6b7280; }
+  .action-role_assigned   { background:rgba(245,158,11,.12); color:#f59e0b; }
+  .action-role_cleared    { background:rgba(107,114,128,.12);color:#6b7280; }
+  .action-role_created    { background:rgba(16,185,129,.12); color:#10b981; }
+  .action-role_updated    { background:rgba(245,158,11,.12); color:#f59e0b; }
+  .action-role_deleted    { background:rgba(239,68,68,.12);  color:#ef4444; }
+  .action-tools_updated   { background:rgba(99,102,241,.12); color:var(--tf-accent); }
+
+  .af-wrap { position:relative; }
+  .af-btn {
+    background:var(--tf-surface-2); border:1px solid var(--tf-border);
+    border-radius:var(--tf-radius-sm); padding:7px 12px; font-size:0.85rem;
+    color:var(--tf-text); min-width:180px; cursor:pointer;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+  }
+  .af-btn:hover { border-color:var(--tf-accent); }
+  .af-panel {
+    display:none; position:absolute; top:calc(100% + 4px); left:0; z-index:1000;
+    background:var(--tf-surface); border:1px solid var(--tf-border);
+    border-radius:var(--tf-radius-sm); padding:6px; min-width:230px;
+    box-shadow:var(--tf-shadow); max-height:300px; overflow-y:auto;
+  }
+  .af-panel.open { display:block; }
+  .af-item {
+    display:flex; align-items:center; gap:8px; padding:6px 8px; cursor:pointer;
+    border-radius:4px; font-size:0.85rem;
+  }
+  .af-item:hover { background:var(--tf-surface-2); }
+  .af-item input[type=checkbox] { accent-color:var(--tf-accent); cursor:pointer; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tf-page-header" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+  <div>
+    <a href="/teams/{{ team.slug }}/" class="tf-tool-badge" style="margin-bottom:8px;display:inline-block;text-decoration:none;">
+      <i class="bi bi-arrow-left"></i> {{ team.name }}
+    </a>
+    <h1 class="tf-page-title"><i class="bi bi-clock-history" style="color:var(--tf-accent);"></i> Activity Log</h1>
+    <p class="tf-page-subtitle">Audit trail for <strong>{{ team.name }}</strong></p>
+  </div>
+  <div style="display:flex;gap:8px;align-self:flex-end;flex-wrap:wrap;">
+    <a href="/teams/{{ team.slug }}/activity/export/?type=management" class="tf-btn tf-btn-secondary">
+      <i class="bi bi-download"></i> Export Management Log
+    </a>
+    <a href="/teams/{{ team.slug }}/activity/export/?type=tool_usage" class="tf-btn tf-btn-secondary">
+      <i class="bi bi-download"></i> Export Tool Usage
+    </a>
+  </div>
+</div>
+
+<!-- ── Filter bar ────────────────────────────────────────────────────────────── -->
+<form method="get" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;align-items:center;">
+  <div class="tf-search-wrap" style="flex:1;min-width:200px;">
+    <i class="bi bi-search"></i>
+    <input type="text" name="q" value="{{ query }}" class="tf-search-input" placeholder="Search by username…" autocomplete="off">
+  </div>
+  <div class="af-wrap" id="afWrap">
+    <button type="button" class="af-btn" id="afBtn" onclick="afToggle()">
+      <span id="afLabel">{% if action_filters %}{{ action_filters|length }} action{{ action_filters|length|pluralize }} selected{% else %}All actions{% endif %}</span>
+      <i class="bi bi-chevron-down" style="font-size:0.75rem;"></i>
+    </button>
+    <div class="af-panel" id="afPanel">
+      {% for value, label in action_choices %}
+      <label class="af-item">
+        <input type="checkbox" name="action" value="{{ value }}"
+               {% if value in action_filters %}checked{% endif %}
+               onchange="afUpdateLabel()">
+        {{ label }}
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+  <button type="submit" class="tf-btn tf-btn-primary">Filter</button>
+  {% if query or action_filters %}
+  <a href="/teams/{{ team.slug }}/activity/" class="tf-btn tf-btn-secondary">Clear</a>
+  {% endif %}
+</form>
+
+<!-- ── Log tabs ──────────────────────────────────────────────────────────────── -->
+<div class="log-tabs">
+  <button class="log-tab active" onclick="switchLogTab('management', this)">
+    <i class="bi bi-shield-lock-fill"></i> Management Actions
+    <span style="margin-left:6px;background:var(--tf-accent-soft);color:var(--tf-accent);
+                 padding:1px 7px;border-radius:20px;font-size:0.72rem;">{{ mgmt_logs|length }}</span>
+  </button>
+  <button class="log-tab" onclick="switchLogTab('tool_usage', this)">
+    <i class="bi bi-wrench-adjustable-circle-fill"></i> Tool Usage
+    <span style="margin-left:6px;background:var(--tf-accent-soft);color:var(--tf-accent);
+                 padding:1px 7px;border-radius:20px;font-size:0.72rem;">{{ tool_logs|length }}</span>
+  </button>
+</div>
+
+<!-- ── Management actions tab ───────────────────────────────────────────────── -->
+<div class="log-pane active" id="pane-management">
+  <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);overflow:hidden;">
+    {% if mgmt_logs %}
+    <div style="overflow-x:auto;">
+      <table class="ap-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Actor</th>
+            <th>Action</th>
+            <th>Target</th>
+            <th>Detail</th>
+          </tr>
+        </thead>
+        <tbody id="mgmtLogBody">
+          {% for log in mgmt_logs %}
+          <tr>
+            <td style="white-space:nowrap;color:var(--tf-text-muted);font-size:0.8rem;">
+              {{ log.timestamp|date:"Y-m-d H:i:s" }} UTC
+            </td>
+            <td style="font-weight:600;">{{ log.actor_username }}</td>
+            <td>
+              <span class="action-badge action-{{ log.action }}">
+                {{ log.get_action_display }}
+              </span>
+            </td>
+            <td>{{ log.target_username|default:"—" }}</td>
+            <td style="color:var(--tf-text-muted);font-size:0.82rem;">{{ log.detail|default:"" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="padding:48px;text-align:center;color:var(--tf-text-muted);">
+      <i class="bi bi-shield-check" style="font-size:2rem;display:block;margin-bottom:10px;"></i>
+      No management actions recorded yet.
+    </div>
+    {% endif %}
+  </div>
+  <div id="mgmtLogPagination" style="margin-top:16px;"></div>
+</div>
+
+<!-- ── Tool usage tab ───────────────────────────────────────────────────────── -->
+<div class="log-pane" id="pane-tool_usage">
+  <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);overflow:hidden;">
+    {% if tool_logs %}
+    <div style="overflow-x:auto;">
+      <table class="ap-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Member</th>
+            <th>Tool</th>
+            <th>IP Address</th>
+          </tr>
+        </thead>
+        <tbody id="toolLogBody">
+          {% for log in tool_logs %}
+          <tr>
+            <td style="white-space:nowrap;color:var(--tf-text-muted);font-size:0.8rem;">
+              {{ log.timestamp|date:"Y-m-d H:i:s" }} UTC
+            </td>
+            <td style="font-weight:600;">{{ log.username }}</td>
+            <td>{{ log.tool_name }}</td>
+            <td style="color:var(--tf-text-muted);font-size:0.82rem;">{{ log.ip_address|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div style="padding:48px;text-align:center;color:var(--tf-text-muted);">
+      <i class="bi bi-wrench-adjustable-circle" style="font-size:2rem;display:block;margin-bottom:10px;"></i>
+      No tool usage recorded for team members yet.
+    </div>
+    {% endif %}
+  </div>
+  <div id="toolLogPagination" style="margin-top:16px;"></div>
+</div>
+
+<script>
+function switchLogTab(tab, btn) {
+  document.querySelectorAll('.log-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.log-pane').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('pane-' + tab).classList.add('active');
+}
+
+function afToggle() {
+  document.getElementById('afPanel').classList.toggle('open');
+}
+function afUpdateLabel() {
+  const checked = document.querySelectorAll('#afPanel input[type=checkbox]:checked');
+  document.getElementById('afLabel').textContent =
+    checked.length === 0 ? 'All actions' :
+    checked.length + ' action' + (checked.length === 1 ? '' : 's') + ' selected';
+}
+document.addEventListener('click', function (e) {
+  const wrap = document.getElementById('afWrap');
+  if (wrap && !wrap.contains(e.target)) {
+    document.getElementById('afPanel').classList.remove('open');
+  }
+});
+
+// ── Pagination ──────────────────────────────────────────────────────────────
+(function () {
+  function makePaginator(tbodyId, pageElId, anchorId) {
+    const tbody = document.getElementById(tbodyId);
+    const pageEl = document.getElementById(pageElId);
+    if (!tbody || !pageEl) return;
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    if (!rows.length) return;
+    let pageSize = 25;
+    let current  = 1;
+
+    function render() {
+      const total = Math.max(1, Math.ceil(rows.length / pageSize));
+      if (current > total) current = total;
+      const start = (current - 1) * pageSize;
+      rows.forEach((r, i) => { r.style.display = (i >= start && i < start + pageSize) ? '' : 'none'; });
+
+      if (rows.length <= pageSize) { pageEl.innerHTML = ''; return; }
+
+      const pages = [];
+      if (total <= 7) { for (let i = 1; i <= total; i++) pages.push(i); }
+      else {
+        pages.push(1);
+        if (current > 3) pages.push('…');
+        for (let i = Math.max(2, current-1); i <= Math.min(total-1, current+1); i++) pages.push(i);
+        if (current < total - 2) pages.push('…');
+        pages.push(total);
+      }
+
+      let html = '<div class="tf-pagination">';
+      html += `<button class="tf-page-btn" data-page="${current-1}" ${current===1?'disabled':''}><i class="bi bi-chevron-left"></i></button>`;
+      pages.forEach(p => {
+        html += p === '…'
+          ? '<button class="tf-page-btn" disabled>…</button>'
+          : `<button class="tf-page-btn${p===current?' active':''}" data-page="${p}">${p}</button>`;
+      });
+      html += `<button class="tf-page-btn" data-page="${current+1}" ${current===total?'disabled':''}><i class="bi bi-chevron-right"></i></button>`;
+      html += `<span class="tf-page-sizer">Show: <select class="tf-page-size-select" id="${pageElId}Sel">`;
+      [25, 50, 100, 200].forEach(n => { html += `<option value="${n}"${n===pageSize?' selected':''}>${n}</option>`; });
+      html += '</select></span></div>';
+      pageEl.innerHTML = html;
+
+      pageEl.querySelectorAll('[data-page]').forEach(btn => {
+        btn.addEventListener('click', function () {
+          current = parseInt(this.dataset.page, 10);
+          render();
+          document.getElementById(anchorId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+      document.getElementById(pageElId + 'Sel').addEventListener('change', function () {
+        pageSize = parseInt(this.value, 10); current = 1; render();
+      });
+    }
+
+    render();
+  }
+
+  makePaginator('mgmtLogBody',  'mgmtLogPagination',  'pane-management');
+  makePaginator('toolLogBody',  'toolLogPagination',  'pane-tool_usage');
+})();
+</script>
+{% endblock %}

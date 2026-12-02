@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}Roles — Admin — MockTools{% endblock %}
+{% block nav_admin %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ap-table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+  .ap-table th { padding:9px 12px; text-align:left; font-weight:600; font-size:0.78rem;
+    text-transform:uppercase; letter-spacing:.05em; color:var(--tf-text-muted);
+    border-bottom:2px solid var(--tf-border); background:var(--tf-surface-2); }
+  .ap-table td { padding:10px 12px; border-bottom:1px solid var(--tf-border); vertical-align:middle; }
+  .ap-table tbody tr:hover { background:var(--tf-surface-2); }
+  .ap-sys-badge { font-size:0.68rem; padding:2px 7px; border-radius:20px; font-weight:600;
+    background:rgba(99,102,241,0.12); color:#6366f1; }
+  .ap-edit-row { background:var(--tf-surface-2) !important; }
+  .ap-edit-row td { padding:8px 12px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tf-page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+  <div>
+    <a href="/admin-panel/" class="tf-tool-badge" style="margin-bottom:8px;display:inline-block;text-decoration:none;">
+      <i class="bi bi-arrow-left"></i> Admin
+    </a>
+    <h1 class="tf-page-title">Roles</h1>
+    <p class="tf-page-subtitle">Create and manage roles. System roles cannot be deleted.</p>
+  </div>
+</div>
+
+<!-- ── Create role form ─────────────────────────────────────────────────────── -->
+<div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:20px;margin-bottom:24px;">
+  <div class="tf-section-header" style="margin-bottom:14px;"><i class="bi bi-plus-circle"></i> New Role</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+    <div style="flex:0 0 180px;">
+      <label class="tf-form-label">Slug <span style="color:var(--tf-text-muted);font-weight:400;">(unique key)</span></label>
+      <input id="newSlug" type="text" class="tf-input" placeholder="e.g. finance-team"
+             oninput="Roles.autoSlug(this)" autocomplete="off" spellcheck="false">
+    </div>
+    <div style="flex:1;min-width:180px;">
+      <label class="tf-form-label">Display Name</label>
+      <input id="newName" type="text" class="tf-input" placeholder="e.g. Finance Team" autocomplete="off">
+    </div>
+    <button class="tf-btn tf-btn-primary" onclick="Roles.create()">
+      <i class="bi bi-plus-lg"></i> Create
+    </button>
+  </div>
+  <div id="createError" style="color:#ef4444;font-size:0.8rem;margin-top:8px;display:none;"></div>
+</div>
+
+<!-- ── Roles table ──────────────────────────────────────────────────────────── -->
+<div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);overflow:hidden;">
+  <div style="overflow-x:auto;">
+    <table class="ap-table" id="rolesTable">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Slug</th>
+          <th>Users</th>
+          <th>Type</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="rolesBody">
+        {% for role in all_roles %}
+        <!-- Display row -->
+        <tr id="roleRow-{{ role.slug }}">
+          <td><span id="roleName-{{ role.slug }}" style="font-weight:600;">{{ role.name }}</span></td>
+          <td><code style="font-size:0.82rem;color:var(--tf-text-muted);">{{ role.slug }}</code></td>
+          <td style="color:var(--tf-text-muted);">{{ role.user_count }}</td>
+          <td>
+            {% if role.is_system %}
+            <span class="ap-sys-badge">System</span>
+            {% else %}
+            <span style="font-size:0.78rem;color:var(--tf-text-muted);">Custom</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <button class="tf-btn tf-btn-secondary" style="padding:3px 10px;font-size:0.78rem;"
+                      onclick="Roles.showEdit('{{ role.slug }}')">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <button class="tf-btn tf-btn-secondary" style="padding:3px 10px;font-size:0.78rem;color:#ef4444;"
+                      onclick="Roles.delete('{{ role.slug }}')"
+                      {% if role.is_system %}disabled title="System roles cannot be deleted"{% endif %}>
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        <!-- Inline edit row -->
+        <tr id="editRow-{{ role.slug }}" class="ap-edit-row" style="display:none;">
+          <td colspan="5">
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <input id="editName-{{ role.slug }}" type="text" class="tf-input"
+                     value="{{ role.name }}" style="max-width:280px;"
+                     onkeydown="if(event.key==='Enter')Roles.saveEdit('{{ role.slug }}');if(event.key==='Escape')Roles.cancelEdit('{{ role.slug }}')">
+              <button class="tf-btn tf-btn-primary" style="padding:5px 14px;"
+                      onclick="Roles.saveEdit('{{ role.slug }}')">Save</button>
+              <button class="tf-btn tf-btn-secondary" style="padding:5px 14px;"
+                      onclick="Roles.cancelEdit('{{ role.slug }}')">Cancel</button>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr id="emptyRow"><td colspan="5" style="text-align:center;padding:40px;color:var(--tf-text-muted);">
+          No roles yet. Create one above.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const Roles = {
+  csrf() { const m = document.cookie.match(/csrftoken=([^;]+)/); return m ? m[1] : ''; },
+  post(url, data={}) {
+    const fd = new FormData();
+    fd.append('csrfmiddlewaretoken', this.csrf());
+    Object.entries(data).forEach(([k,v]) => fd.append(k, v));
+    return fetch(url, { method:'POST', body:fd, headers:{'X-CSRFToken':this.csrf()} }).then(r=>r.json());
+  },
+
+  autoSlug(el) {
+    // Only auto-format if user hasn't manually edited the slug yet
+    if (!el.dataset.manual) {
+      const nameEl = document.getElementById('newName');
+      if (nameEl && !nameEl.dataset.slugManual) {
+        // keep slug in sync while typing in slug field
+      }
+      el.value = el.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/--+/g, '-');
+    }
+  },
+
+  create() {
+    const slug = document.getElementById('newSlug').value.trim();
+    const name = document.getElementById('newName').value.trim();
+    const err  = document.getElementById('createError');
+    err.style.display = 'none';
+
+    if (!slug || !name) { err.textContent = 'Slug and name are required.'; err.style.display = ''; return; }
+
+    this.post('/admin-panel/roles/save/', { action:'create', slug, name })
+      .then(d => {
+        if (!d.success) { err.textContent = d.error; err.style.display = ''; return; }
+        // Remove empty-state row if present
+        const emptyRow = document.getElementById('emptyRow');
+        if (emptyRow) emptyRow.remove();
+        // Append new rows
+        const tbody = document.getElementById('rolesBody');
+        tbody.insertAdjacentHTML('beforeend', `
+          <tr id="roleRow-${d.slug}">
+            <td><span id="roleName-${d.slug}" style="font-weight:600;">${this.esc(d.name)}</span></td>
+            <td><code style="font-size:0.82rem;color:var(--tf-text-muted);">${this.esc(d.slug)}</code></td>
+            <td style="color:var(--tf-text-muted);">0</td>
+            <td><span style="font-size:0.78rem;color:var(--tf-text-muted);">Custom</span></td>
+            <td>
+              <div style="display:flex;gap:6px;">
+                <button class="tf-btn tf-btn-secondary" style="padding:3px 10px;font-size:0.78rem;"
+                        onclick="Roles.showEdit('${d.slug}')"><i class="bi bi-pencil"></i></button>
+                <button class="tf-btn tf-btn-secondary" style="padding:3px 10px;font-size:0.78rem;color:#ef4444;"
+                        onclick="Roles.delete('${d.slug}')"><i class="bi bi-trash"></i></button>
+              </div>
+            </td>
+          </tr>
+          <tr id="editRow-${d.slug}" class="ap-edit-row" style="display:none;">
+            <td colspan="5">
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <input id="editName-${d.slug}" type="text" class="tf-input" value="${this.esc(d.name)}"
+                       style="max-width:280px;"
+                       onkeydown="if(event.key==='Enter')Roles.saveEdit('${d.slug}');if(event.key==='Escape')Roles.cancelEdit('${d.slug}')">
+                <button class="tf-btn tf-btn-primary" style="padding:5px 14px;"
+                        onclick="Roles.saveEdit('${d.slug}')">Save</button>
+                <button class="tf-btn tf-btn-secondary" style="padding:5px 14px;"
+                        onclick="Roles.cancelEdit('${d.slug}')">Cancel</button>
+              </div>
+            </td>
+          </tr>`);
+        document.getElementById('newSlug').value = '';
+        document.getElementById('newName').value = '';
+        if (window.TFToast) TFToast.show(`Role "${d.name}" created.`, 'success');
+      }).catch(() => { err.textContent = 'Network error.'; err.style.display = ''; });
+  },
+
+  showEdit(slug) {
+    document.getElementById('editRow-' + slug).style.display = '';
+    document.getElementById('editName-' + slug).focus();
+  },
+  cancelEdit(slug) {
+    document.getElementById('editRow-' + slug).style.display = 'none';
+  },
+  saveEdit(slug) {
+    const name = document.getElementById('editName-' + slug).value.trim();
+    if (!name) return;
+    this.post('/admin-panel/roles/save/', { action:'update', slug, name })
+      .then(d => {
+        if (!d.success) { alert(d.error); return; }
+        document.getElementById('roleName-' + slug).textContent = d.name;
+        this.cancelEdit(slug);
+        if (window.TFToast) TFToast.show('Role updated.', 'success');
+      }).catch(() => alert('Network error.'));
+  },
+  delete(slug) {
+    if (!confirm(`Delete role "${slug}"?\n\nUsers assigned this role will lose it.`)) return;
+    this.post(`/admin-panel/roles/${slug}/delete/`)
+      .then(d => {
+        if (!d.success) { alert(d.error); return; }
+        document.getElementById('roleRow-' + slug)?.remove();
+        document.getElementById('editRow-' + slug)?.remove();
+        if (window.TFToast) TFToast.show('Role deleted.', 'success');
+      }).catch(() => alert('Network error.'));
+  },
+  esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  },
+};
+
+// Auto-fill slug from name while name is being typed and slug is empty
+document.getElementById('newName').addEventListener('input', function() {
+  const slugEl = document.getElementById('newSlug');
+  if (!slugEl.dataset.touched) {
+    slugEl.value = this.value.toLowerCase().trim()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+});
+document.getElementById('newSlug').addEventListener('input', function() {
+  this.dataset.touched = '1';
+  this.value = this.value.toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/--+/g, '-');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% load tools_extras %}
+{# Generic spec-driven modal. Context: spec (a ToolSpec subclass, not instance). #}
+<div class="modal fade tf-modal"
+     id="modal-{{ spec.slug }}"
+     data-tf-spec="{{ spec.slug }}"
+     data-tf-output-type="{{ spec.output_type }}"
+     {% if spec.auto_run %}data-tf-autorun="true"{% endif %}
+     tabindex="-1"
+     aria-hidden="true">
+  <div class="modal-dialog {{ spec.modal_size }} modal-dialog-scrollable">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <div class="tf-tool-icon {{ spec.color }}" style="width:38px;height:38px;font-size:1.1rem;">
+            <i class="bi {{ spec.icon }}"></i>
+          </div>
+          <h5 class="modal-title">{{ spec.name }}</h5>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+
+        {# Render each input field using its own partial template #}
+        {% for field in spec.inputs %}
+          {% include field.template_name with field=field %}
+        {% endfor %}
+
+        {# Output area — populated by TFTools.runSpec() #}
+        <div id="spec-output-{{ spec.slug }}" class="mt-3" style="display:none;"></div>
+
+        {# Error banner #}
+        <div id="spec-error-{{ spec.slug }}"
+             class="tf-alert tf-alert-danger mt-2"
+             style="display:none;"></div>
+
+      </div>
+
+      <div class="modal-footer gap-2">
+        <div class="dropdown me-auto">
+          <button class="tf-btn tf-btn-secondary tf-export-toggle" type="button"
+                  id="spec-export-{{ spec.slug }}"
+                  data-bs-toggle="dropdown"
+                  aria-expanded="false"
+                  disabled>
+            <i class="bi bi-download"></i> Export
+          </button>
+          <ul class="dropdown-menu tf-export-menu">
+            <li>
+              <button class="dropdown-item"
+                      onclick="TFExport.download('{{ spec.slug }}','json')">
+                <i class="bi bi-filetype-json me-2"></i>JSON
+              </button>
+            </li>
+            <li>
+              <button class="dropdown-item"
+                      onclick="TFExport.download('{{ spec.slug }}','csv')">
+                <i class="bi bi-filetype-csv me-2"></i>CSV
+              </button>
+            </li>
+            <li>
+              <button class="dropdown-item"
+                      onclick="TFExport.download('{{ spec.slug }}','excel')">
+                <i class="bi bi-file-earmark-spreadsheet me-2"></i>Excel
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <button class="tf-btn tf-btn-secondary"
+                onclick="TFTools.specClear('{{ spec.slug }}')">
+          <i class="bi bi-x-lg"></i> Clear
+        </button>
+
+        <button class="tf-btn tf-btn-primary"
+                id="spec-run-{{ spec.slug }}"
+                onclick="TFTools.runSpec('{{ spec.slug }}')">
+          <i class="bi {{ spec.run_icon }}"></i> {{ spec.run_label }}
+        </button>
+
+      </div>
+    </div>
+  </div>
+</div>

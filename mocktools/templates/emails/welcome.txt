@@ -1,0 +1,19 @@
+Welcome to MockTools, {{ user.first_name|default:user.username }}!
+
+Your account has been created. Please verify your email address to activate it.
+
+VERIFY YOUR EMAIL
+{{ verify_url }}
+
+ACCOUNT DETAILS
+---------------
+Username : {{ user.username }}
+Email    : {{ user.email }}
+Role     : {{ user.role|capfirst }}
+Joined   : {{ user.created_at|date:"N j, Y" }}
+
+If you didn't create this account, you can safely ignore this email.
+This link expires in 24 hours.
+
+---
+MockTools | {{ site_url }}

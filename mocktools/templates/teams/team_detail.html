@@ -1,0 +1,728 @@
+{% extends "base.html" %}
+{% block title %}{{ team.name }} — MockTools{% endblock %}
+{% block nav_teams %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ap-table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+  .ap-table th { padding:9px 12px; text-align:left; font-weight:600; font-size:0.78rem;
+    text-transform:uppercase; letter-spacing:.05em; color:var(--tf-text-muted);
+    border-bottom:2px solid var(--tf-border); background:var(--tf-surface-2); }
+  .ap-table td { padding:10px 12px; border-bottom:1px solid var(--tf-border); vertical-align:middle; }
+  .ap-table tbody tr:hover { background:var(--tf-surface-2); }
+  .ap-badge-manager { font-size:0.7rem;padding:2px 8px;border-radius:20px;font-weight:600;
+    background:rgba(var(--tf-accent-rgb,99,102,241),0.12);color:var(--tf-accent); }
+
+  /* Tabs */
+  .pt-tabs { display:flex; gap:0; border-bottom:2px solid var(--tf-border); margin-bottom:20px; }
+  .pt-tab { padding:9px 20px; font-size:0.88rem; font-weight:600; cursor:pointer;
+    border-bottom:2px solid transparent; margin-bottom:-2px; color:var(--tf-text-muted);
+    transition:color .15s, border-color .15s; background:none; border-top:none; border-left:none; border-right:none; }
+  .pt-tab:hover { color:var(--tf-text); }
+  .pt-tab.active { color:var(--tf-accent); border-bottom-color:var(--tf-accent); }
+  .pt-pane { display:none; }
+  .pt-pane.active { display:block; }
+
+  /* Role card */
+  .role-card { background:var(--tf-surface-2);border:1px solid var(--tf-border);
+    border-radius:var(--tf-radius-sm);padding:14px 16px;margin-bottom:10px; }
+  .role-card-header { display:flex;justify-content:space-between;align-items:center;margin-bottom:8px; }
+  .role-card-name { font-weight:700;font-size:0.9rem; }
+  .role-card-tools { display:flex;flex-wrap:wrap;gap:5px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tf-page-header" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+  <div>
+    <a href="/teams/" class="tf-tool-badge" style="margin-bottom:8px;display:inline-block;text-decoration:none;">
+      <i class="bi bi-arrow-left"></i> My Teams
+    </a>
+    <h1 class="tf-page-title"><i class="bi bi-people-fill" style="color:var(--tf-accent);"></i> {{ team.name }}</h1>
+    {% if team.description %}
+    <p class="tf-page-subtitle">{{ team.description }}</p>
+    {% endif %}
+  </div>
+  <a href="/teams/{{ team.slug }}/activity/" class="tf-btn tf-btn-secondary" style="align-self:flex-end;white-space:nowrap;">
+    <i class="bi bi-clock-history"></i> Activity Log
+  </a>
+</div>
+
+<!-- ── Metrics ──────────────────────────────────────────────────────────────── -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:22px;">
+  <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:14px 16px;text-align:center;">
+    <div style="font-size:1.6rem;font-weight:800;color:var(--tf-accent);">{{ member_count }}</div>
+    <div style="font-size:0.75rem;color:var(--tf-text-muted);margin-top:2px;">Members</div>
+  </div>
+  <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:14px 16px;text-align:center;">
+    <div style="font-size:1.6rem;font-weight:800;color:var(--tf-accent);">{{ manager_count }}</div>
+    <div style="font-size:0.75rem;color:var(--tf-text-muted);margin-top:2px;">Managers</div>
+  </div>
+  <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:14px 16px;text-align:center;">
+    <div style="font-size:1.6rem;font-weight:800;color:var(--tf-accent);">{{ granted_tool_count }}</div>
+    <div style="font-size:0.75rem;color:var(--tf-text-muted);margin-top:2px;">Tools Granted</div>
+  </div>
+  <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:14px 16px;text-align:center;">
+    <div style="font-size:1.6rem;font-weight:800;color:var(--tf-accent);">{{ role_count }}</div>
+    <div style="font-size:0.75rem;color:var(--tf-text-muted);margin-top:2px;">Team Roles</div>
+  </div>
+  <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:14px 16px;text-align:center;">
+    <div style="font-size:1.6rem;font-weight:800;color:#10b981;">{{ active_member_count }}</div>
+    <div style="font-size:0.75rem;color:var(--tf-text-muted);margin-top:2px;">Active (7d)</div>
+  </div>
+</div>
+
+<!-- ── Members by Role ──────────────────────────────────────────────────────── -->
+{% if team_roles %}
+<div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:14px 18px;margin-bottom:22px;">
+  <div style="font-size:0.8rem;font-weight:700;color:var(--tf-text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">
+    Members by Role
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+    {% for item in role_member_counts %}
+    <div style="display:flex;align-items:center;gap:6px;background:var(--tf-surface-2);border:1px solid var(--tf-border);border-radius:var(--tf-radius-sm);padding:5px 12px;font-size:0.83rem;">
+      <span style="font-weight:600;">{{ item.name }}</span>
+      <span style="background:var(--tf-accent-soft);color:var(--tf-accent);border-radius:20px;padding:1px 8px;font-size:0.75rem;font-weight:700;">{{ item.count }}</span>
+    </div>
+    {% endfor %}
+    {% if no_role_count %}
+    <div style="display:flex;align-items:center;gap:6px;background:var(--tf-surface-2);border:1px solid var(--tf-border);border-radius:var(--tf-radius-sm);padding:5px 12px;font-size:0.83rem;">
+      <span style="color:var(--tf-text-muted);">No role</span>
+      <span style="background:rgba(107,114,128,.12);color:#6b7280;border-radius:20px;padding:1px 8px;font-size:0.75rem;font-weight:700;">{{ no_role_count }}</span>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<!-- ── Recent activity strip ────────────────────────────────────────────────── -->
+{% if recent_usage or recent_logs %}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px;">
+
+  {% if recent_usage %}
+  <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:14px 16px;">
+    <div style="font-size:0.8rem;font-weight:700;color:var(--tf-text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">
+      Top Tools (7d)
+    </div>
+    {% for item in recent_usage %}
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--tf-border);">
+      <span style="font-size:0.83rem;">{{ item.tool_name|default:item.tool_slug }}</span>
+      <span style="font-size:0.78rem;font-weight:700;color:var(--tf-accent);">{{ item.use_count }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if recent_logs %}
+  <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:14px 16px;">
+    <div style="font-size:0.8rem;font-weight:700;color:var(--tf-text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">
+      Recent Actions
+    </div>
+    {% for log in recent_logs %}
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--tf-border);gap:8px;">
+      <div style="font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+        <span style="color:var(--tf-text-muted);">{{ log.actor_username }}</span>
+        → {{ log.get_action_display }}{% if log.target_username %}: <strong>{{ log.target_username }}</strong>{% endif %}
+      </div>
+      <span style="font-size:0.72rem;color:var(--tf-text-muted);white-space:nowrap;">{{ log.timestamp|timesince }} ago</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+{% endif %}
+
+<!-- ── Tabs ─────────────────────────────────────────────────────────────────── -->
+<div class="pt-tabs">
+  <button class="pt-tab active" onclick="TeamPortal.switchTab('members', this)">
+    <i class="bi bi-person-fill"></i> Members
+  </button>
+  <button class="pt-tab" onclick="TeamPortal.switchTab('roles', this)">
+    <i class="bi bi-person-badge-fill"></i> Team Roles
+  </button>
+</div>
+
+<!-- ── Members Tab ──────────────────────────────────────────────────────────── -->
+<div class="pt-pane active" id="pane-members">
+  <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);overflow:hidden;">
+    <div style="padding:14px 18px;border-bottom:1px solid var(--tf-border);
+         display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <span style="font-weight:700;font-size:0.92rem;">Members</span>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="text" id="addMemberInput" class="tf-input" placeholder="Username…"
+               style="width:160px;" onkeydown="if(event.key==='Enter')TeamPortal.addMember()">
+        <button class="tf-btn tf-btn-primary" style="padding:5px 12px;" onclick="TeamPortal.addMember()">
+          <i class="bi bi-plus-lg"></i> Add
+        </button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="ap-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Email</th>
+            <th>Manager</th>
+            <th>Roles</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="membersTableBody">
+          {% for m in memberships %}
+          <tr id="memberRow-{{ m.user.username }}">
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <div style="width:28px;height:28px;border-radius:50%;background:var(--tf-accent-soft);
+                     color:var(--tf-accent);font-size:0.7rem;font-weight:700;
+                     display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  {{ m.user.username|slice:":2"|upper }}
+                </div>
+                <span style="font-weight:600;">{{ m.user.username }}</span>
+              </div>
+            </td>
+            <td style="color:var(--tf-text-muted);">{{ m.user.email }}</td>
+            <td>
+              <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="mgr-{{ m.user.username }}"
+                       {% if m.is_manager %}checked{% endif %}
+                       onchange="TeamPortal.setManager('{{ m.user.username }}', this.checked)"
+                       style="accent-color:var(--tf-accent);width:16px;height:16px;">
+                <span id="mgrLabel-{{ m.user.username }}" class="ap-badge-manager"
+                      {% if not m.is_manager %}style="display:none;"{% endif %}>Manager</span>
+              </label>
+            </td>
+            <td>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+                <span id="memberRoles-{{ m.user.username }}" style="display:contents;">
+                  {% for role in m.assigned_roles %}
+                  <span class="tf-tool-badge" style="font-size:0.72rem;">{{ role.name }}</span>
+                  {% empty %}
+                  <span style="color:var(--tf-text-muted);font-size:0.78rem;font-style:italic;">No roles</span>
+                  {% endfor %}
+                </span>
+                <button class="tf-btn tf-btn-secondary"
+                        style="padding:2px 7px;font-size:0.75rem;margin-left:4px;"
+                        onclick="TeamPortal.openRolesModal('{{ m.user.username }}')"
+                        title="Edit roles">
+                  <i class="bi bi-pencil-fill"></i>
+                </button>
+              </div>
+            </td>
+            <td>
+              <button class="tf-btn tf-btn-secondary"
+                      style="padding:3px 10px;font-size:0.78rem;color:#ef4444;border-color:rgba(239,68,68,0.3);"
+                      onclick="TeamPortal.removeMember('{{ m.user.username }}')">
+                <i class="bi bi-person-dash"></i> Remove
+              </button>
+            </td>
+          </tr>
+          {% empty %}
+          <tr id="emptyMemberRow">
+            <td colspan="5" style="text-align:center;padding:30px;color:var(--tf-text-muted);">
+              No members yet.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div id="membersPagination" style="margin-top:16px;"></div>
+</div>
+
+<!-- ── Roles Tab ────────────────────────────────────────────────────────────── -->
+<div class="pt-pane" id="pane-roles">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+    <p style="color:var(--tf-text-muted);font-size:0.85rem;margin:0;">
+      Team roles restrict which of the team's granted tools a member can access. Members with no roles assigned get no team tools.
+    </p>
+    <button class="tf-btn tf-btn-primary" onclick="TeamPortal.openRoleModal(null)">
+      <i class="bi bi-plus-lg"></i> New Role
+    </button>
+  </div>
+
+  <div id="rolesContainer">
+    {% for tr in team_roles %}
+    <div class="role-card" id="roleCard-{{ tr.pk }}">
+      <div class="role-card-header">
+        <span class="role-card-name">{{ tr.name }}</span>
+        <div style="display:flex;gap:6px;">
+          <button class="tf-btn tf-btn-secondary" style="padding:3px 10px;font-size:0.78rem;"
+                  onclick="TeamPortal.openRoleModal('{{ tr.pk }}', '{{ tr.name|escapejs }}', {{ tr.allowed_tools|safe }})">
+            <i class="bi bi-pencil-fill"></i> Edit
+          </button>
+          <button class="tf-btn tf-btn-secondary"
+                  style="padding:3px 10px;font-size:0.78rem;color:#ef4444;border-color:rgba(239,68,68,0.3);"
+                  onclick="TeamPortal.deleteRole('{{ tr.pk }}', '{{ tr.name|escapejs }}')">
+            <i class="bi bi-trash3"></i>
+          </button>
+        </div>
+      </div>
+      <div class="role-card-tools">
+        {% if tr.allowed_tools %}
+        {% for ts in tr.allowed_tools %}
+        <span class="tf-tool-badge" style="font-size:0.72rem;">{{ ts }}</span>
+        {% endfor %}
+        {% else %}
+        <span style="color:var(--tf-text-muted);font-size:0.82rem;">No tools assigned.</span>
+        {% endif %}
+      </div>
+    </div>
+    {% empty %}
+    <div id="emptyRolesMsg" style="background:var(--tf-surface);border:1px solid var(--tf-border);
+         border-radius:var(--tf-radius);padding:40px;text-align:center;color:var(--tf-text-muted);">
+      No team roles yet.
+    </div>
+    {% endfor %}
+  </div>
+  <div id="rolesPagination" style="margin-top:16px;"></div>
+</div>
+
+<!-- ── Assign Roles Modal ───────────────────────────────────────────────────── -->
+<div id="rolesModal" style="display:none;position:fixed;inset:0;z-index:1000;
+     background:rgba(0,0,0,0.55);align-items:center;justify-content:center;">
+  <div style="background:var(--tf-surface);border:1px solid var(--tf-border);
+       border-radius:var(--tf-radius);padding:26px;width:100%;max-width:420px;
+       box-shadow:var(--tf-shadow);max-height:90vh;overflow-y:auto;">
+    <h3 id="rolesModalTitle" style="margin:0 0 16px;font-size:1rem;font-weight:700;">Assign Roles</h3>
+    <input type="hidden" id="rolesModalUsername">
+    <div id="rolesModalList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px;">
+      {% for tr in team_roles %}
+      <label style="display:inline-flex;align-items:center;gap:8px;padding:7px 12px;
+             background:var(--tf-surface-2);border:1px solid var(--tf-border);
+             border-radius:var(--tf-radius-sm);cursor:pointer;font-size:0.85rem;">
+        <input type="checkbox" value="{{ tr.pk }}" class="member-role-check"
+               style="accent-color:var(--tf-accent);width:15px;height:15px;">
+        {{ tr.name }}
+      </label>
+      {% empty %}
+      <p style="color:var(--tf-text-muted);font-size:0.85rem;">No team roles defined yet.</p>
+      {% endfor %}
+    </div>
+    <p id="rolesModalError" style="color:#ef4444;font-size:0.82rem;margin-bottom:10px;display:none;"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="tf-btn tf-btn-secondary" onclick="TeamPortal.closeRolesModal()">Cancel</button>
+      <button class="tf-btn tf-btn-primary" onclick="TeamPortal.saveRoles()">
+        <i class="bi bi-floppy-fill"></i> Save
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Role Modal ───────────────────────────────────────────────────────────── -->
+<div id="roleModal" style="display:none;position:fixed;inset:0;z-index:1000;
+     background:rgba(0,0,0,0.55);align-items:center;justify-content:center;">
+  <div style="background:var(--tf-surface);border:1px solid var(--tf-border);
+       border-radius:var(--tf-radius);padding:26px;width:100%;max-width:480px;
+       box-shadow:var(--tf-shadow);max-height:90vh;overflow-y:auto;">
+    <h3 id="roleModalTitle" style="margin:0 0 16px;font-size:1rem;font-weight:700;">New Team Role</h3>
+    <input type="hidden" id="roleModalId">
+    <div style="margin-bottom:14px;">
+      <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:5px;color:var(--tf-text-muted);">
+        Role Name <span style="color:#ef4444;">*</span>
+      </label>
+      <input type="text" id="roleModalName" class="tf-input" placeholder="e.g. Read Only"
+             style="width:100%;box-sizing:border-box;">
+    </div>
+    <div style="margin-bottom:18px;">
+      <label style="display:block;font-size:0.82rem;font-weight:600;margin-bottom:8px;color:var(--tf-text-muted);">
+        Allowed Tools <span style="font-size:0.75rem;font-weight:400;">(from team's granted tools)</span>
+      </label>
+      <div id="roleModalTools" style="display:flex;flex-wrap:wrap;gap:8px;">
+        {% for tool in all_tools %}
+        {% if tool.slug in granted_slugs %}
+        <label style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;
+               background:var(--tf-surface-2);border:1px solid var(--tf-border);
+               border-radius:var(--tf-radius-sm);cursor:pointer;font-size:0.82rem;"
+               id="roleToolLabel-{{ tool.slug }}">
+          <input type="checkbox" value="{{ tool.slug }}" class="role-tool-check"
+                 style="accent-color:var(--tf-accent);width:14px;height:14px;">
+          <i class="bi {{ tool.icon }}" style="color:var(--tf-accent);"></i>
+          {{ tool.name }}
+        </label>
+        {% endif %}
+        {% endfor %}
+        {% if not granted_slugs %}
+        <p style="color:var(--tf-text-muted);font-size:0.82rem;">
+          No tools are granted to this team yet. Ask an admin to assign tool access.
+        </p>
+        {% endif %}
+      </div>
+    </div>
+    <p id="roleModalError" style="color:#ef4444;font-size:0.82rem;margin-bottom:10px;display:none;"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="tf-btn tf-btn-secondary" onclick="TeamPortal.closeRoleModal()">Cancel</button>
+      <button class="tf-btn tf-btn-primary" onclick="TeamPortal.saveRole()">
+        <i class="bi bi-floppy-fill"></i> Save Role
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Per-member role assignments, updated on save
+const _memberRolesMap = {{ member_roles_map_json|safe }};
+
+const TeamPortal = {
+  slug: '{{ team.slug }}',
+  csrf() { const m = document.cookie.match(/csrftoken=([^;]+)/); return m ? m[1] : ''; },
+  post(url, data) {
+    const fd = new FormData();
+    fd.append('csrfmiddlewaretoken', this.csrf());
+    Object.entries(data).forEach(([k, v]) => {
+      if (Array.isArray(v)) v.forEach(i => fd.append(k, i));
+      else fd.append(k, v);
+    });
+    return fetch(url, { method: 'POST', body: fd, headers: { 'X-CSRFToken': this.csrf() } })
+      .then(r => r.json());
+  },
+  switchTab(tab, btn) {
+    document.querySelectorAll('.pt-tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.pt-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('pane-' + tab).classList.add('active');
+  },
+  addMember() {
+    const username = document.getElementById('addMemberInput').value.trim();
+    if (!username) return;
+    this.post(`/teams/${this.slug}/members/add/`, { username })
+      .then(data => {
+        if (!data.success) { alert(data.error); return; }
+        document.getElementById('addMemberInput').value = '';
+        _memberRolesMap[data.username] = [];
+        const emptyRow = document.getElementById('emptyMemberRow');
+        if (emptyRow) emptyRow.remove();
+        const tbody = document.getElementById('membersTableBody');
+        const tr = document.createElement('tr');
+        tr.id = 'memberRow-' + data.username;
+        tr.innerHTML = `
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:28px;height:28px;border-radius:50%;background:var(--tf-accent-soft);
+                   color:var(--tf-accent);font-size:0.7rem;font-weight:700;
+                   display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                ${data.username.slice(0,2).toUpperCase()}
+              </div>
+              <span style="font-weight:600;">${data.username}</span>
+            </div>
+          </td>
+          <td style="color:var(--tf-text-muted);">${data.email}</td>
+          <td>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="mgr-${data.username}"
+                     onchange="TeamPortal.setManager('${data.username}', this.checked)"
+                     style="accent-color:var(--tf-accent);width:16px;height:16px;">
+              <span id="mgrLabel-${data.username}" class="ap-badge-manager" style="display:none;">Manager</span>
+            </label>
+          </td>
+          <td>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
+              <span id="memberRoles-${data.username}" style="display:contents;">
+                <span style="color:var(--tf-text-muted);font-size:0.78rem;font-style:italic;">No roles</span>
+              </span>
+              <button class="tf-btn tf-btn-secondary"
+                      style="padding:2px 7px;font-size:0.75rem;margin-left:4px;"
+                      onclick="TeamPortal.openRolesModal('${data.username}')"
+                      title="Edit roles">
+                <i class="bi bi-pencil-fill"></i>
+              </button>
+            </div>
+          </td>
+          <td>
+            <button class="tf-btn tf-btn-secondary"
+                    style="padding:3px 10px;font-size:0.78rem;color:#ef4444;border-color:rgba(239,68,68,0.3);"
+                    onclick="TeamPortal.removeMember('${data.username}')">
+              <i class="bi bi-person-dash"></i> Remove
+            </button>
+          </td>`;
+        tbody.appendChild(tr);
+        if (window.TFToast) TFToast.show(`${data.username} added.`, 'success');
+      }).catch(() => alert('Network error.'));
+  },
+  removeMember(username) {
+    if (!confirm(`Remove ${username} from this team?`)) return;
+    this.post(`/teams/${this.slug}/members/remove/`, { username })
+      .then(data => {
+        if (!data.success) { alert(data.error); return; }
+        const row = document.getElementById('memberRow-' + username);
+        if (row) row.remove();
+        delete _memberRolesMap[username];
+        if (window.TFToast) TFToast.show(`${username} removed.`, 'info');
+      }).catch(() => alert('Network error.'));
+  },
+  setManager(username, isManager) {
+    this.post(`/teams/${this.slug}/members/set-manager/`, {
+      username, is_manager: isManager ? 'true' : 'false'
+    }).then(data => {
+      if (!data.success) {
+        const cb = document.getElementById('mgr-' + username);
+        if (cb) cb.checked = !isManager;
+        alert(data.error); return;
+      }
+      const label = document.getElementById('mgrLabel-' + username);
+      if (label) label.style.display = isManager ? 'inline' : 'none';
+      if (window.TFToast) TFToast.show('Manager status updated.', 'success');
+    }).catch(() => alert('Network error.'));
+  },
+  // ── Role assignment modal ──────────────────────────────────────────────────
+  openRolesModal(username) {
+    document.getElementById('rolesModalUsername').value = username;
+    document.getElementById('rolesModalTitle').textContent = `Assign Roles — ${username}`;
+    document.getElementById('rolesModalError').style.display = 'none';
+    const assigned = (_memberRolesMap[username] || []).map(r => r.id);
+    document.querySelectorAll('.member-role-check').forEach(cb => {
+      cb.checked = assigned.includes(cb.value);
+    });
+    document.getElementById('rolesModal').style.display = 'flex';
+  },
+  closeRolesModal() {
+    document.getElementById('rolesModal').style.display = 'none';
+  },
+  saveRoles() {
+    const username = document.getElementById('rolesModalUsername').value;
+    const roleIds  = [...document.querySelectorAll('.member-role-check:checked')].map(c => c.value);
+    const errEl    = document.getElementById('rolesModalError');
+    errEl.style.display = 'none';
+    this.post(`/teams/${this.slug}/members/set-roles/`, { username, role_ids: roleIds })
+      .then(data => {
+        if (!data.success) { errEl.textContent = data.error; errEl.style.display = 'block'; return; }
+        _memberRolesMap[username] = data.roles;
+        this._renderMemberRoles(username, data.roles);
+        this.closeRolesModal();
+        if (window.TFToast) TFToast.show('Roles updated.', 'success');
+      }).catch(() => { errEl.textContent = 'Network error.'; errEl.style.display = 'block'; });
+  },
+  _renderMemberRoles(username, roles) {
+    const span = document.getElementById('memberRoles-' + username);
+    if (!span) return;
+    if (roles.length === 0) {
+      span.innerHTML = '<span style="color:var(--tf-text-muted);font-size:0.78rem;font-style:italic;">No roles</span>';
+    } else {
+      span.innerHTML = roles.map(r =>
+        `<span class="tf-tool-badge" style="font-size:0.72rem;">${r.name}</span>`
+      ).join('');
+    }
+  },
+  // ── Role definition modal ──────────────────────────────────────────────────
+  openRoleModal(roleId, name, allowedTools) {
+    document.getElementById('roleModalId').value = roleId || '';
+    document.getElementById('roleModalName').value = name || '';
+    document.getElementById('roleModalError').style.display = 'none';
+    document.getElementById('roleModalTitle').textContent = roleId ? 'Edit Team Role' : 'New Team Role';
+    document.querySelectorAll('.role-tool-check').forEach(cb => {
+      cb.checked = allowedTools ? allowedTools.includes(cb.value) : false;
+    });
+    const modal = document.getElementById('roleModal');
+    modal.style.display = 'flex';
+    setTimeout(() => document.getElementById('roleModalName').focus(), 50);
+  },
+  closeRoleModal() {
+    document.getElementById('roleModal').style.display = 'none';
+  },
+  saveRole() {
+    const roleId = document.getElementById('roleModalId').value.trim();
+    const name = document.getElementById('roleModalName').value.trim();
+    const allowedTools = [...document.querySelectorAll('.role-tool-check:checked')].map(c => c.value);
+    const errEl = document.getElementById('roleModalError');
+    if (!name) { errEl.textContent = 'Role name is required.'; errEl.style.display = 'block'; return; }
+    errEl.style.display = 'none';
+
+    this.post(`/teams/${this.slug}/roles/save/`, { role_id: roleId, name, allowed_tools: allowedTools })
+      .then(data => {
+        if (!data.success) { errEl.textContent = data.error; errEl.style.display = 'block'; return; }
+        this.closeRoleModal();
+        this._upsertRoleCard(data.role_id, data.name, data.allowed_tools);
+        this._syncRolesModalCheckbox(data.role_id, data.name, !!roleId);
+        if (window.TFToast) TFToast.show(roleId ? 'Role updated.' : 'Role created.', 'success');
+      }).catch(() => { errEl.textContent = 'Network error.'; errEl.style.display = 'block'; });
+  },
+  _upsertRoleCard(roleId, name, allowedTools) {
+    const emptyMsg = document.getElementById('emptyRolesMsg');
+    if (emptyMsg) emptyMsg.remove();
+    let card = document.getElementById('roleCard-' + roleId);
+    const toolsHtml = allowedTools.length
+      ? allowedTools.map(s => `<span class="tf-tool-badge" style="font-size:0.72rem;">${s}</span>`).join('')
+      : '<span style="color:var(--tf-text-muted);font-size:0.82rem;">No tools assigned.</span>';
+    if (card) {
+      card.querySelector('.role-card-name').textContent = name;
+      card.querySelector('.role-card-tools').innerHTML = toolsHtml;
+    } else {
+      card = document.createElement('div');
+      card.className = 'role-card';
+      card.id = 'roleCard-' + roleId;
+      card.innerHTML = `
+        <div class="role-card-header">
+          <span class="role-card-name">${name}</span>
+          <div style="display:flex;gap:6px;">
+            <button class="tf-btn tf-btn-secondary" style="padding:3px 10px;font-size:0.78rem;"
+                    onclick="TeamPortal.openRoleModal('${roleId}', this.closest('.role-card').querySelector('.role-card-name').textContent, ${JSON.stringify(allowedTools)})">
+              <i class="bi bi-pencil-fill"></i> Edit
+            </button>
+            <button class="tf-btn tf-btn-secondary"
+                    style="padding:3px 10px;font-size:0.78rem;color:#ef4444;border-color:rgba(239,68,68,0.3);"
+                    onclick="TeamPortal.deleteRole('${roleId}', '${name.replace(/'/g, "\\'")}')">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </div>
+        </div>
+        <div class="role-card-tools">${toolsHtml}</div>`;
+      document.getElementById('rolesContainer').appendChild(card);
+    }
+  },
+  _syncRolesModalCheckbox(roleId, name, isUpdate) {
+    // Keep the assign-roles modal's checkbox list in sync when roles are created/updated
+    const list = document.getElementById('rolesModalList');
+    if (!list) return;
+    const existing = list.querySelector(`input[value="${roleId}"]`);
+    if (isUpdate && existing) {
+      existing.closest('label').lastChild.textContent = ' ' + name;
+    } else if (!isUpdate && !existing) {
+      const lbl = document.createElement('label');
+      lbl.style.cssText = 'display:inline-flex;align-items:center;gap:8px;padding:7px 12px;' +
+        'background:var(--tf-surface-2);border:1px solid var(--tf-border);' +
+        'border-radius:var(--tf-radius-sm);cursor:pointer;font-size:0.85rem;';
+      lbl.innerHTML = `<input type="checkbox" value="${roleId}" class="member-role-check"
+        style="accent-color:var(--tf-accent);width:15px;height:15px;"> ${name}`;
+      // Remove "no roles defined" placeholder if present
+      const empty = list.querySelector('p');
+      if (empty) empty.remove();
+      list.appendChild(lbl);
+    }
+  },
+  deleteRole(roleId, name) {
+    if (!confirm(`Delete role "${name}"? Members with this role will have it cleared.`)) return;
+    this.post(`/teams/${this.slug}/roles/${roleId}/delete/`, {})
+      .then(data => {
+        if (!data.success) { alert(data.error); return; }
+        const card = document.getElementById('roleCard-' + roleId);
+        if (card) card.remove();
+        // Remove from assign-roles modal checkbox list
+        const cb = document.querySelector(`#rolesModalList input[value="${roleId}"]`);
+        if (cb) cb.closest('label').remove();
+        // Clear from in-memory map and re-render affected members
+        Object.keys(_memberRolesMap).forEach(username => {
+          const prev = _memberRolesMap[username];
+          const next = prev.filter(r => r.id !== roleId);
+          if (next.length !== prev.length) {
+            _memberRolesMap[username] = next;
+            this._renderMemberRoles(username, next);
+          }
+        });
+        if (window.TFToast) TFToast.show('Role deleted.', 'info');
+      }).catch(() => alert('Network error.'));
+  },
+};
+
+document.getElementById('rolesModal').addEventListener('click', function(e) {
+  if (e.target === this) TeamPortal.closeRolesModal();
+});
+document.getElementById('roleModal').addEventListener('click', function(e) {
+  if (e.target === this) TeamPortal.closeRoleModal();
+});
+
+// ── Pagination ──────────────────────────────────────────────────────────────
+function makePaginator(getItems, pageElId, anchorElId, sizes) {
+  const pageEl = document.getElementById(pageElId);
+  if (!pageEl) return { render() {}, reset() {} };
+  let current = 1;
+  let size = sizes[0];
+
+  function render() {
+    const items = getItems().filter(el => el.id !== 'emptyMemberRow' && el.id !== 'emptyRolesMsg');
+    const total = Math.max(1, Math.ceil(items.length / size));
+    if (current > total) current = total;
+    const start = (current - 1) * size;
+    items.forEach((el, i) => { el.style.display = (i >= start && i < start + size) ? '' : 'none'; });
+
+    if (items.length <= sizes[0]) { pageEl.innerHTML = ''; return; }
+
+    const pages = [];
+    if (total <= 7) { for (let i = 1; i <= total; i++) pages.push(i); }
+    else {
+      pages.push(1);
+      if (current > 3) pages.push('…');
+      for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) pages.push(i);
+      if (current < total - 2) pages.push('…');
+      pages.push(total);
+    }
+
+    let html = '<div class="tf-pagination">';
+    html += `<button class="tf-page-btn" data-page="${current-1}" ${current===1?'disabled':''}><i class="bi bi-chevron-left"></i></button>`;
+    pages.forEach(p => {
+      html += p === '…'
+        ? '<button class="tf-page-btn" disabled>…</button>'
+        : `<button class="tf-page-btn${p===current?' active':''}" data-page="${p}">${p}</button>`;
+    });
+    html += `<button class="tf-page-btn" data-page="${current+1}" ${current===total?'disabled':''}><i class="bi bi-chevron-right"></i></button>`;
+    html += `<span class="tf-page-sizer">Show: <select class="tf-page-size-select" id="${pageElId}Select">`;
+    sizes.forEach(n => { html += `<option value="${n}"${n===size?' selected':''}>${n}</option>`; });
+    html += '</select></span></div>';
+    pageEl.innerHTML = html;
+
+    pageEl.querySelectorAll('[data-page]').forEach(btn => {
+      btn.addEventListener('click', function() {
+        current = parseInt(this.dataset.page, 10);
+        render();
+        if (anchorElId) document.getElementById(anchorElId)?.scrollIntoView({ behavior:'smooth', block:'start' });
+      });
+    });
+    document.getElementById(pageElId + 'Select').addEventListener('change', function() {
+      size = parseInt(this.value, 10); current = 1; render();
+    });
+  }
+
+  return { render, reset() { current = 1; render(); } };
+}
+
+const _membersPag = makePaginator(
+  () => Array.from(document.querySelectorAll('#membersTableBody tr')),
+  'membersPagination', 'pane-members', [10, 25, 50]
+);
+const _rolesPag = makePaginator(
+  () => Array.from(document.querySelectorAll('#rolesContainer .role-card')),
+  'rolesPagination', 'pane-roles', [10, 25, 50]
+);
+_membersPag.render();
+_rolesPag.render();
+
+// Refresh paginators when members/roles change
+const _origAddMember    = TeamPortal.addMember.bind(TeamPortal);
+const _origRemoveMember = TeamPortal.removeMember.bind(TeamPortal);
+const _origUpsertCard   = TeamPortal._upsertRoleCard.bind(TeamPortal);
+const _origDeleteRole   = TeamPortal.deleteRole.bind(TeamPortal);
+
+TeamPortal.addMember    = function() { _origAddMember();    setTimeout(() => _membersPag.reset(), 300); };
+TeamPortal.removeMember = function(u) {
+  const orig = TeamPortal.removeMember;
+  this.post(`/teams/${this.slug}/members/remove/`, { username: u })
+    .then(data => {
+      if (!data.success) { alert(data.error); return; }
+      const row = document.getElementById('memberRow-' + u);
+      if (row) row.remove();
+      delete _memberRolesMap[u];
+      _membersPag.reset();
+      if (window.TFToast) TFToast.show(`${u} removed.`, 'info');
+    }).catch(() => alert('Network error.'));
+};
+TeamPortal._upsertRoleCard = function(id, name, tools) { _origUpsertCard(id, name, tools); _rolesPag.reset(); };
+TeamPortal.deleteRole = function(id, name) {
+  if (!confirm(`Delete role "${name}"? Members with this role will have it cleared.`)) return;
+  this.post(`/teams/${this.slug}/roles/${id}/delete/`, {})
+    .then(data => {
+      if (!data.success) { alert(data.error); return; }
+      const card = document.getElementById('roleCard-' + id);
+      if (card) card.remove();
+      const cb = document.querySelector(`#rolesModalList input[value="${id}"]`);
+      if (cb) cb.closest('label').remove();
+      Object.keys(_memberRolesMap).forEach(u => {
+        const prev = _memberRolesMap[u];
+        const next = prev.filter(r => r.id !== id);
+        if (next.length !== prev.length) { _memberRolesMap[u] = next; this._renderMemberRoles(u, next); }
+      });
+      _rolesPag.reset();
+      if (window.TFToast) TFToast.show('Role deleted.', 'info');
+    }).catch(() => alert('Network error.'));
+};
+</script>
+{% endblock %}

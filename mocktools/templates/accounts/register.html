@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Register — MockTools{% endblock %}
+
+{% block auth_content %}
+<div class="tf-auth-card" style="max-width:520px;">
+  <h2 class="tf-auth-title">Create your account</h2>
+  <p class="tf-auth-subtitle">Fill in the details below to get started.</p>
+
+  <form method="post" action="{% url 'accounts:register' %}">
+    {% csrf_token %}
+
+    <div class="row g-3 mb-3">
+      <div class="col-6">
+        <label class="tf-form-label" for="first_name">First Name</label>
+        <input type="text" id="first_name" name="first_name" class="tf-input"
+               value="{{ form.first_name|default:'' }}" placeholder="Jane">
+      </div>
+      <div class="col-6">
+        <label class="tf-form-label" for="last_name">Last Name</label>
+        <input type="text" id="last_name" name="last_name" class="tf-input"
+               value="{{ form.last_name|default:'' }}" placeholder="Smith">
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label class="tf-form-label" for="username">Username <span style="color:#ef4444;">*</span></label>
+      <input type="text" id="username" name="username" class="tf-input {% if errors.username %}is-invalid{% endif %}"
+             value="{{ form.username|default:'' }}" placeholder="janesmith" required>
+      {% if errors.username %}<div class="tf-field-error">{{ errors.username }}</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="tf-form-label" for="email">Email <span style="color:#ef4444;">*</span></label>
+      <input type="email" id="email" name="email" class="tf-input {% if errors.email %}is-invalid{% endif %}"
+             value="{{ form.email|default:'' }}" placeholder="jane@example.com" required>
+      {% if errors.email %}<div class="tf-field-error">{{ errors.email }}</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="tf-form-label" for="password">Password <span style="color:#ef4444;">*</span></label>
+      <input type="password" id="password" name="password" class="tf-input {% if errors.password %}is-invalid{% endif %}"
+             placeholder="Min 10 chars, upper, lower, digit, symbol" required
+             oninput="updateStrength(this.value)">
+      {% if errors.password %}<div class="tf-field-error">{{ errors.password }}</div>{% endif %}
+      <div class="tf-strength-bar mt-2">
+        <div class="tf-strength-fill" id="strengthFill"></div>
+      </div>
+      <div id="strengthLabel" style="font-size:.75rem;color:var(--tf-text-muted);margin-top:4px;"></div>
+    </div>
+
+    <div class="mb-4">
+      <label class="tf-form-label" for="confirm_password">Confirm Password <span style="color:#ef4444;">*</span></label>
+      <input type="password" id="confirm_password" name="confirm_password"
+             class="tf-input {% if errors.confirm_password %}is-invalid{% endif %}"
+             placeholder="Re-enter password" required>
+      {% if errors.confirm_password %}<div class="tf-field-error">{{ errors.confirm_password }}</div>{% endif %}
+    </div>
+
+    <button type="submit" class="tf-btn tf-btn-primary tf-btn-full">
+      <i class="bi bi-person-plus-fill"></i> Create Account
+    </button>
+  </form>
+
+  <div class="tf-auth-footer">
+    Already have an account? <a href="{% url 'accounts:login' %}">Sign in →</a>
+  </div>
+</div>
+
+<script>
+function updateStrength(pw) {
+  let score = 0;
+  if (pw.length >= 10) score++;
+  if (/[A-Z]/.test(pw))  score++;
+  if (/[a-z]/.test(pw))  score++;
+  if (/\d/.test(pw))      score++;
+  if (/[!@#$%^&*]/.test(pw)) score++;
+
+  const fill  = document.getElementById('strengthFill');
+  const label = document.getElementById('strengthLabel');
+  const levels = [
+    { pct: 0,   color: '',          text: '' },
+    { pct: 20,  color: '#ef4444',   text: 'Very Weak' },
+    { pct: 40,  color: '#f97316',   text: 'Weak' },
+    { pct: 60,  color: '#eab308',   text: 'Fair' },
+    { pct: 80,  color: '#22c55e',   text: 'Strong' },
+    { pct: 100, color: '#10b981',   text: 'Very Strong' },
+  ];
+  const lvl = levels[score] || levels[0];
+  fill.style.width      = lvl.pct + '%';
+  fill.style.background = lvl.color;
+  label.textContent     = lvl.text;
+  label.style.color     = lvl.color;
+}
+</script>
+{% endblock auth_content %}

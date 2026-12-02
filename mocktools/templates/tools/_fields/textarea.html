@@ -1,0 +1,9 @@
+<div class="mb-3">
+  <label class="tf-form-label" for="field-{{ field.name }}">{{ field.label }}</label>
+  <textarea id="field-{{ field.name }}"
+            data-tf-field="{{ field.name }}"
+            class="tf-input{% if field.monospace %} font-mono{% endif %}"
+            rows="{{ field.rows }}"
+            placeholder="{{ field.placeholder }}"
+            spellcheck="false">{% if field.default %}{{ field.default }}{% endif %}</textarea>
+</div>

@@ -1,0 +1,110 @@
+<!-- ════════════════════════════════════════ JWT Decoder Modal ════════════ -->
+<div class="modal fade tf-modal" id="modal-jwt-decoder" tabindex="-1" aria-labelledby="jwtModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <div class="tf-tool-icon indigo" style="width:38px;height:38px;font-size:1.1rem;">
+            <i class="bi bi-shield-lock-fill"></i>
+          </div>
+          <h5 class="modal-title" id="jwtModalLabel">JWT Decoder</h5>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- Token input -->
+        <div class="mb-4">
+          <label class="tf-form-label">JWT Token</label>
+          <textarea id="jwtInput" class="tf-input" rows="4"
+                    placeholder="Paste your JWT here…"
+                    style="font-family:var(--tf-mono);font-size:0.8rem;word-break:break-all;"
+                    spellcheck="false"></textarea>
+        </div>
+
+        <!-- Error -->
+        <div id="jwtError" class="tf-alert tf-alert-danger" style="display:none;"></div>
+
+        <!-- Results -->
+        <div id="jwtResults" style="display:none;">
+
+          <!-- Expiry banner -->
+          <div id="jwtExpiredBanner" class="tf-alert tf-alert-danger mb-3" style="display:none;">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            This token has <strong>expired</strong>.
+          </div>
+          <div id="jwtValidBanner" class="tf-alert tf-alert-success mb-3" style="display:none;">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            Token has a valid expiry claim (signature not verified).
+          </div>
+
+          <div class="row g-3">
+
+            <!-- Header -->
+            <div class="col-md-6">
+              <label class="tf-form-label" style="color:var(--tf-indigo);">
+                <i class="bi bi-braces"></i> Header
+              </label>
+              <pre id="jwtHeader" class="tf-result-box" style="margin:0;border-left:3px solid var(--tf-indigo);"></pre>
+            </div>
+
+            <!-- Payload -->
+            <div class="col-md-6">
+              <label class="tf-form-label" style="color:var(--tf-emerald);">
+                <i class="bi bi-braces"></i> Payload
+              </label>
+              <pre id="jwtPayload" class="tf-result-box" style="margin:0;border-left:3px solid var(--tf-emerald);"></pre>
+            </div>
+
+            <!-- Time claims -->
+            <div class="col-12" id="jwtTimeWrap" style="display:none;">
+              <label class="tf-form-label"><i class="bi bi-clock"></i> Time Claims</label>
+              <div id="jwtTimeClaims" style="display:flex;flex-wrap:wrap;gap:10px;"></div>
+            </div>
+
+            <!-- Signature -->
+            <div class="col-12">
+              <label class="tf-form-label" style="color:var(--tf-text-muted);">
+                <i class="bi bi-pen"></i> Signature <span style="font-weight:400;text-transform:none;letter-spacing:0;">(not verified)</span>
+              </label>
+              <div style="position:relative;">
+                <div id="jwtSignature" class="tf-result-box"
+                     style="font-size:0.78rem;word-break:break-all;color:var(--tf-text-muted);min-height:auto;padding:12px;"></div>
+                <button class="tf-copy-btn" style="position:absolute;top:8px;right:8px;"
+                        onclick="TFTools.copyText(event, document.getElementById('jwtSignature').textContent)"
+                        title="Copy signature">
+                  <i class="bi bi-clipboard"></i>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer gap-2">
+        <div class="dropdown me-auto">
+          <button class="tf-btn tf-btn-secondary tf-export-toggle" type="button"
+                  id="jwtExportBtn" data-bs-toggle="dropdown" aria-expanded="false" disabled>
+            <i class="bi bi-download"></i> Export
+          </button>
+          <ul class="dropdown-menu tf-export-menu">
+            <li><button class="dropdown-item" onclick="TFExport.download('jwt-decoder','json')"><i class="bi bi-filetype-json me-2"></i>JSON</button></li>
+            <li><button class="dropdown-item" onclick="TFExport.download('jwt-decoder','csv')"><i class="bi bi-filetype-csv me-2"></i>CSV</button></li>
+            <li><button class="dropdown-item" onclick="TFExport.download('jwt-decoder','excel')"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Excel</button></li>
+          </ul>
+        </div>
+        <button class="tf-btn tf-btn-secondary" onclick="TFTools.jwtClear()">
+          <i class="bi bi-x-lg"></i> Clear
+        </button>
+        <button class="tf-btn tf-btn-primary" onclick="TFTools.runJwt()" id="jwtRunBtn">
+          <i class="bi bi-shield-lock-fill"></i> Decode
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

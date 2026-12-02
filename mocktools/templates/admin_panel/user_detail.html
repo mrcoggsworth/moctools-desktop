@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}{{ target.username }} — Admin — MockTools{% endblock %}
+{% block nav_admin %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ap-info-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; margin-bottom:24px; }
+  .ap-info-item { background:var(--tf-surface-2);border:1px solid var(--tf-border);
+    border-radius:var(--tf-radius-sm);padding:14px 16px; }
+  .ap-info-label { font-size:0.72rem;font-weight:700;text-transform:uppercase;
+    letter-spacing:.06em;color:var(--tf-text-muted);margin-bottom:4px; }
+  .ap-info-value { font-size:0.92rem;font-weight:500; }
+  .ap-table { width:100%;border-collapse:collapse;font-size:0.82rem; }
+  .ap-table th { padding:8px 12px;text-align:left;font-size:0.75rem;font-weight:600;
+    text-transform:uppercase;letter-spacing:.05em;color:var(--tf-text-muted);
+    border-bottom:2px solid var(--tf-border); }
+  .ap-table td { padding:9px 12px;border-bottom:1px solid var(--tf-border); }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Breadcrumb -->
+<div style="margin-bottom:12px;">
+  <a href="/admin-panel/" class="tf-tool-badge" style="text-decoration:none;">Admin</a>
+  <span style="color:var(--tf-text-muted);margin:0 6px;">/</span>
+  <a href="/admin-panel/users/" class="tf-tool-badge" style="text-decoration:none;">Users</a>
+  <span style="color:var(--tf-text-muted);margin:0 6px;">/</span>
+  <span style="font-size:0.82rem;font-weight:600;">{{ target.username }}</span>
+</div>
+
+<div class="row g-4">
+  <!-- ── Left: user info + actions ────────────────────────────────────────── -->
+  <div class="col-lg-4">
+    <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:24px;">
+
+      <!-- Avatar + name -->
+      <div style="text-align:center;margin-bottom:20px;">
+        <div style="width:72px;height:72px;border-radius:50%;background:var(--tf-accent-soft);
+                    color:var(--tf-accent);font-size:1.4rem;font-weight:700;
+                    display:flex;align-items:center;justify-content:center;margin:0 auto 10px;">
+          {{ target.username|slice:":2"|upper }}
+        </div>
+        <div style="font-size:1.1rem;font-weight:700;">{{ target.username }}</div>
+        <div style="font-size:0.82rem;color:var(--tf-text-muted);">{{ target.email }}</div>
+      </div>
+
+      <!-- Status badges -->
+      <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:20px;">
+        <span id="activeBadge"
+              style="font-size:0.75rem;padding:3px 10px;border-radius:20px;font-weight:600;
+                     {% if target.is_active %}background:rgba(16,185,129,0.12);color:#10b981;
+                     {% else %}background:rgba(239,68,68,0.12);color:#ef4444;{% endif %}">
+          {% if target.is_active %}Active{% else %}Inactive{% endif %}
+        </span>
+        <span id="verifiedBadge"
+              style="font-size:0.75rem;padding:3px 10px;border-radius:20px;font-weight:600;
+                     {% if target.is_verified %}background:rgba(16,185,129,0.12);color:#10b981;
+                     {% else %}background:rgba(234,179,8,0.12);color:#ca8a04;{% endif %}">
+          {% if target.is_verified %}Verified{% else %}Unverified{% endif %}
+        </span>
+      </div>
+
+      <!-- Role checkboxes -->
+      <div style="margin-bottom:16px;">
+        <label class="tf-form-label">Roles</label>
+        <div style="display:flex;flex-direction:column;gap:2px;padding:8px 10px;
+                    background:var(--tf-surface-2);border:1px solid var(--tf-border);border-radius:var(--tf-radius-sm);">
+          {% for role in all_roles %}
+          <label style="display:flex;align-items:center;gap:8px;padding:5px 4px;
+                        font-size:0.85rem;cursor:pointer;border-radius:4px;"
+                 onmouseover="this.style.background='var(--tf-accent-soft)'"
+                 onmouseout="this.style.background=''">
+            <input type="checkbox" class="ap-role-cb"
+                   style="width:15px;height:15px;accent-color:var(--tf-accent);cursor:pointer;"
+                   value="{{ role.slug }}"
+                   {% if role.slug in target.effective_roles %}checked{% endif %}
+                   {% if target.pk == user.pk %}disabled title="Cannot change your own roles"{% endif %}
+                   onchange="AdminDetail.setRoles()">
+            <span>{{ role.name }}</span>
+            {% if role.is_system %}
+            <span style="font-size:0.65rem;color:var(--tf-text-muted);">(system)</span>
+            {% endif %}
+          </label>
+          {% endfor %}
+        </div>
+        {% if target.pk == user.pk %}
+        <div style="font-size:0.75rem;color:var(--tf-text-muted);margin-top:5px;">Cannot change your own roles.</div>
+        {% endif %}
+      </div>
+
+      <!-- Action buttons -->
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        {% if target.pk != user.pk %}
+        <button id="toggleActiveBtn" class="tf-btn tf-btn-secondary"
+                onclick="AdminDetail.toggleActive(this)">
+          <i class="bi {% if target.is_active %}bi-person-dash{% else %}bi-person-check{% endif %}"></i>
+          {% if target.is_active %}Deactivate{% else %}Activate{% endif %}
+        </button>
+        <button id="toggleVerifiedBtn" class="tf-btn tf-btn-secondary"
+                onclick="AdminDetail.toggleVerified(this)">
+          <i class="bi {% if target.is_verified %}bi-envelope-x{% else %}bi-envelope-check{% endif %}"></i>
+          {% if target.is_verified %}Mark Unverified{% else %}Mark Verified{% endif %}
+        </button>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Right: info + activity ────────────────────────────────────────────── -->
+  <div class="col-lg-8">
+
+    <!-- Info grid -->
+    <div class="ap-info-grid">
+      <div class="ap-info-item">
+        <div class="ap-info-label">Full Name</div>
+        <div class="ap-info-value">{{ target.first_name }} {{ target.last_name }}
+          {% if not target.first_name and not target.last_name %}<span style="color:var(--tf-text-muted);">—</span>{% endif %}
+        </div>
+      </div>
+      <div class="ap-info-item">
+        <div class="ap-info-label">Theme</div>
+        <div class="ap-info-value" style="text-transform:capitalize;">{{ target.theme }}</div>
+      </div>
+      <div class="ap-info-item">
+        <div class="ap-info-label">Joined</div>
+        <div class="ap-info-value">{{ target.created_at|date:"M j, Y" }}</div>
+      </div>
+      <div class="ap-info-item">
+        <div class="ap-info-label">Last Login</div>
+        <div class="ap-info-value">
+          {% if target.last_login_at %}{{ target.last_login_at|date:"M j, Y H:i" }}
+          {% else %}<span style="color:var(--tf-text-muted);">Never</span>{% endif %}
+        </div>
+      </div>
+      <div class="ap-info-item">
+        <div class="ap-info-label">Favorite Tools</div>
+        <div class="ap-info-value">{{ target.favorite_tools|length }} tool{{ target.favorite_tools|length|pluralize }}</div>
+      </div>
+    </div>
+
+    <!-- Recent activity -->
+    <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:20px;">
+      <div class="tf-section-header" style="margin-bottom:14px;display:flex;justify-content:space-between;">
+        <span><i class="bi bi-clock-history"></i> Recent Activity</span>
+        <a href="/admin-panel/audit/?q={{ target.username }}" class="tf-tool-badge" style="text-decoration:none;">
+          Full log
+        </a>
+      </div>
+      {% if recent_logs %}
+      <table class="ap-table">
+        <thead>
+          <tr>
+            <th>Tool</th>
+            <th>When</th>
+            <th>IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in recent_logs %}
+          <tr>
+            <td><i class="bi bi-tools" style="color:var(--tf-text-muted);margin-right:5px;"></i>{{ log.tool_name }}</td>
+            <td style="color:var(--tf-text-muted);">{{ log.timestamp|date:"M j, Y H:i" }}</td>
+            <td style="color:var(--tf-text-muted);font-family:var(--tf-mono);font-size:0.78rem;">
+              {{ log.ip_address|default:"—" }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p style="color:var(--tf-text-muted);font-size:0.88rem;">No activity recorded.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+const AdminDetail = {
+  username: '{{ target.username|escapejs }}',
+  csrf() { const m = document.cookie.match(/csrftoken=([^;]+)/); return m ? m[1] : ''; },
+  post(url, data={}) {
+    const fd = new FormData();
+    fd.append('csrfmiddlewaretoken', this.csrf());
+    Object.entries(data).forEach(([k,v]) => fd.append(k, v));
+    return fetch(url, { method:'POST', body:fd, headers:{'X-CSRFToken':this.csrf()} }).then(r=>r.json());
+  },
+  setRoles() {
+    const roles = [...document.querySelectorAll('.ap-role-cb:checked')].map(cb => cb.value);
+    const fd = new FormData();
+    fd.append('csrfmiddlewaretoken', this.csrf());
+    roles.forEach(r => fd.append('roles', r));
+    fetch(`/admin-panel/users/${this.username}/set-roles/`, {
+      method: 'POST', body: fd, headers: { 'X-CSRFToken': this.csrf() }
+    }).then(r => r.json()).then(d => {
+      if (!d.success) { alert(d.error); return; }
+      if (window.TFToast) TFToast.show('Roles updated.', 'success');
+    }).catch(() => alert('Network error.'));
+  },
+  toggleActive(btn) {
+    this.post(`/admin-panel/users/${this.username}/toggle-active/`)
+      .then(d => {
+        if (!d.success) { alert(d.error); return; }
+        const badge = document.getElementById('activeBadge');
+        if (d.is_active) {
+          badge.textContent = 'Active';
+          badge.style.cssText = 'font-size:0.75rem;padding:3px 10px;border-radius:20px;font-weight:600;background:rgba(16,185,129,0.12);color:#10b981;';
+          btn.innerHTML = '<i class="bi bi-person-dash"></i> Deactivate';
+        } else {
+          badge.textContent = 'Inactive';
+          badge.style.cssText = 'font-size:0.75rem;padding:3px 10px;border-radius:20px;font-weight:600;background:rgba(239,68,68,0.12);color:#ef4444;';
+          btn.innerHTML = '<i class="bi bi-person-check"></i> Activate';
+        }
+        if (window.TFToast) TFToast.show(d.is_active ? 'User activated.' : 'User deactivated.', 'info');
+      }).catch(() => alert('Network error.'));
+  },
+  toggleVerified(btn) {
+    this.post(`/admin-panel/users/${this.username}/toggle-verified/`)
+      .then(d => {
+        if (!d.success) { alert(d.error); return; }
+        const badge = document.getElementById('verifiedBadge');
+        if (d.is_verified) {
+          badge.textContent = 'Verified';
+          badge.style.cssText = 'font-size:0.75rem;padding:3px 10px;border-radius:20px;font-weight:600;background:rgba(16,185,129,0.12);color:#10b981;';
+          btn.innerHTML = '<i class="bi bi-envelope-x"></i> Mark Unverified';
+        } else {
+          badge.textContent = 'Unverified';
+          badge.style.cssText = 'font-size:0.75rem;padding:3px 10px;border-radius:20px;font-weight:600;background:rgba(234,179,8,0.12);color:#ca8a04;';
+          btn.innerHTML = '<i class="bi bi-envelope-check"></i> Mark Verified';
+        }
+        if (window.TFToast) TFToast.show(d.is_verified ? 'User verified.' : 'Verification removed.', 'info');
+      }).catch(() => alert('Network error.'));
+  },
+};
+</script>
+{% endblock %}

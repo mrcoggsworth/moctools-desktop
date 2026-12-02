@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Check Your Email — MockTools{% endblock %}
+{% block auth_content %}
+<div class="tf-auth-card" style="text-align:center;">
+  <div style="font-size:3rem;margin-bottom:16px;">📬</div>
+  <h2 class="tf-auth-title">Check your inbox</h2>
+  <p class="tf-auth-subtitle">
+    We've sent a verification email to <strong>{{ user.email }}</strong>.<br>
+    Click the link in the email to activate your account.
+  </p>
+  <a href="{% url 'accounts:login' %}" class="tf-btn tf-btn-secondary mt-2">
+    <i class="bi bi-box-arrow-in-right"></i> Go to Login
+  </a>
+</div>
+{% endblock auth_content %}

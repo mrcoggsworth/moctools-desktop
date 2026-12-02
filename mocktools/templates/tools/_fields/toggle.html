@@ -1,0 +1,10 @@
+<div class="mb-2">
+  <label class="tf-checkbox-chip{% if field.default %} checked{% endif %}"
+         id="toggle-chip-{{ field.name }}"
+         onclick="TFTools.toggleChip(this)">
+    <input type="checkbox"
+           data-tf-field="{{ field.name }}"
+           {% if field.default %}checked{% endif %}>
+    {{ field.label }}
+  </label>
+</div>

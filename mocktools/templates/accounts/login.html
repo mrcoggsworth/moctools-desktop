@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Login — MockTools{% endblock %}
+
+{% block auth_content %}
+<div class="tf-auth-card">
+  <h2 class="tf-auth-title">Sign in</h2>
+  <p class="tf-auth-subtitle">Enter your username or email to continue.</p>
+
+  {% if error %}
+    <div class="tf-alert tf-alert-danger"><i class="bi bi-exclamation-circle me-2"></i>{{ error }}</div>
+  {% endif %}
+  {% if request.GET.reset %}
+    <div class="tf-alert tf-alert-success"><i class="bi bi-check-circle me-2"></i>Password reset successfully. Please log in.</div>
+  {% endif %}
+
+  <form method="post" action="{% url 'accounts:login' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+
+    <div class="mb-3">
+      <label class="tf-form-label" for="identifier">Username or Email</label>
+      <input type="text" id="identifier" name="identifier" class="tf-input"
+             placeholder="you@example.com" required autofocus>
+    </div>
+
+    <div class="mb-4">
+      <label class="tf-form-label d-flex justify-content-between" for="password">
+        <span>Password</span>
+        <a href="{% url 'accounts:password_reset_request' %}" style="color:var(--tf-accent);font-size:.8rem;text-decoration:none;">Forgot password?</a>
+      </label>
+      <input type="password" id="password" name="password" class="tf-input"
+             placeholder="••••••••••" required>
+    </div>
+
+    <button type="submit" class="tf-btn tf-btn-primary tf-btn-full">
+      <i class="bi bi-box-arrow-in-right"></i> Sign In
+    </button>
+  </form>
+
+  <div class="tf-auth-footer">
+    Don't have an account? <a href="{% url 'accounts:register' %}">Create one →</a>
+  </div>
+</div>
+{% endblock auth_content %}

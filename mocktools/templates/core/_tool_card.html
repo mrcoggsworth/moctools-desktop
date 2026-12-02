@@ -1,0 +1,22 @@
+<!-- Tool card tile -->
+<div class="tf-tool-card"
+     data-tool-slug="{{ tool.slug }}"
+     data-name="{{ tool.name|lower }}"
+     data-category="{{ tool.category|lower }}"
+     onclick="{% if tool.page_url %}window.location.href='{{ tool.page_url }}'{% else %}TFTools.openModal('{{ tool.slug }}'){% endif %}">
+  <div class="tf-tool-card-header">
+    <div class="tf-tool-icon {{ tool.color }}">
+      <i class="bi {{ tool.icon }}"></i>
+    </div>
+    <button class="tf-fav-btn {% if tool.slug in favorites %}is-favorite{% endif %}"
+            data-slug="{{ tool.slug }}"
+            onclick="TFTools.toggleFavorite(event, '{{ tool.slug }}', this)"
+            title="{% if tool.slug in favorites %}Remove from favorites{% else %}Add to favorites{% endif %}">
+      <i class="bi {% if tool.slug in favorites %}bi-star-fill{% else %}bi-star{% endif %}"></i>
+    </button>
+  </div>
+  <div class="tf-tool-name">{{ tool.name }}</div>
+  <div class="tf-tool-desc">{{ tool.description }}</div>
+  <span class="tf-tool-badge">{{ tool.category }}</span>
+  {% if tool.stub %}<span class="tf-tool-badge" style="background:rgba(234,179,8,0.12);color:#ca8a04;border-color:rgba(234,179,8,0.2);">Coming Soon</span>{% endif %}
+</div>

@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}Users — Admin — MockTools{% endblock %}
+{% block nav_admin %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ap-table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+  .ap-table th { padding:9px 12px; text-align:left; font-weight:600; font-size:0.78rem;
+    text-transform:uppercase; letter-spacing:.05em; color:var(--tf-text-muted);
+    border-bottom:2px solid var(--tf-border); background:var(--tf-surface-2); }
+  .ap-table td { padding:10px 12px; border-bottom:1px solid var(--tf-border); vertical-align:middle; }
+  .ap-table tbody tr:hover { background:var(--tf-surface-2); }
+  .ap-avatar { width:30px;height:30px;border-radius:50%;background:var(--tf-accent-soft);
+    color:var(--tf-accent);font-size:0.72rem;font-weight:700;
+    display:inline-flex;align-items:center;justify-content:center;flex-shrink:0; }
+  .ap-filter-select { background:var(--tf-surface-2);border:1px solid var(--tf-border);
+    border-radius:6px;padding:3px 8px;font-size:0.8rem;color:var(--tf-text);cursor:pointer; }
+  .ap-filter-select:focus { outline:none;border-color:var(--tf-accent); }
+  .ap-status-badge { font-size:0.72rem;padding:2px 8px;border-radius:20px;font-weight:600; }
+  .ap-status-active   { background:rgba(16,185,129,0.12);color:#10b981; }
+  .ap-status-inactive { background:rgba(239,68,68,0.12); color:#ef4444; }
+  .ap-status-unverified { background:rgba(234,179,8,0.12);color:#ca8a04; }
+
+  /* Multi-role dropdown */
+  .ap-role-wrap { position:relative; display:inline-block; }
+  .ap-role-btn {
+    background:var(--tf-surface-2); border:1px solid var(--tf-border);
+    border-radius:6px; padding:4px 8px; font-size:0.8rem; color:var(--tf-text);
+    cursor:pointer; display:inline-flex; align-items:center; gap:4px;
+    min-width:120px; text-align:left; transition:border-color .15s;
+  }
+  .ap-role-btn:hover { border-color:var(--tf-accent); }
+  .ap-role-tags { display:flex; flex-wrap:wrap; gap:3px; flex:1; }
+  .ap-role-tag { font-size:0.68rem; padding:1px 7px; border-radius:4px; font-weight:600;
+    background:var(--tf-accent-soft); color:var(--tf-accent); white-space:nowrap; }
+  .ap-role-drop {
+    position:absolute; top:calc(100% + 2px); left:0; z-index:300;
+    background:var(--tf-surface); border:1px solid var(--tf-border);
+    border-radius:var(--tf-radius-sm); box-shadow:var(--tf-shadow);
+    min-width:170px; padding:4px 0; display:none;
+  }
+  .ap-role-check-item {
+    display:flex; align-items:center; gap:8px;
+    padding:7px 12px; font-size:0.83rem; cursor:pointer;
+    color:var(--tf-text); user-select:none;
+  }
+  .ap-role-check-item:hover { background:var(--tf-accent-soft); }
+  .ap-role-check-item input { accent-color:var(--tf-accent); width:15px; height:15px; cursor:pointer; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tf-page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+  <div>
+    <a href="/admin-panel/" class="tf-tool-badge" style="margin-bottom:8px;display:inline-block;text-decoration:none;">
+      <i class="bi bi-arrow-left"></i> Admin
+    </a>
+    <h1 class="tf-page-title">Users</h1>
+  </div>
+</div>
+
+<!-- ── Search + filters ────────────────────────────────────────────────────── -->
+<form method="get" class="d-flex flex-wrap gap-2 mb-4">
+  <div class="tf-search-wrap" style="flex:1;min-width:200px;">
+    <i class="bi bi-search"></i>
+    <input type="text" name="q" value="{{ q }}" class="tf-search-input" placeholder="Search username or email…" autocomplete="off">
+  </div>
+  <select name="role" class="ap-filter-select" style="min-width:130px;">
+    <option value="">All roles</option>
+    {% for role in all_roles %}
+    <option value="{{ role.slug }}" {% if role_filter == role.slug %}selected{% endif %}>{{ role.name }}</option>
+    {% endfor %}
+  </select>
+  <select name="status" class="ap-filter-select" style="min-width:130px;">
+    <option value="">All statuses</option>
+    <option value="active"   {% if status_filter == "active"   %}selected{% endif %}>Active</option>
+    <option value="inactive" {% if status_filter == "inactive" %}selected{% endif %}>Inactive</option>
+  </select>
+  <button type="submit" class="tf-btn tf-btn-primary"><i class="bi bi-funnel"></i> Filter</button>
+  {% if q or role_filter or status_filter %}
+  <a href="/admin-panel/users/" class="tf-btn tf-btn-secondary">Clear</a>
+  {% endif %}
+</form>
+
+<!-- ── User table ──────────────────────────────────────────────────────────── -->
+<div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);overflow:hidden;">
+  <div style="overflow-x:auto;">
+    <table class="ap-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Email</th>
+          <th>Roles</th>
+          <th>Status</th>
+          <th>Joined</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="userTableBody">
+        {% for u in users %}
+        <tr id="userRow-{{ u.username }}">
+          <td>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="ap-avatar">{{ u.username|slice:":2"|upper }}</div>
+              <a href="/admin-panel/users/{{ u.username }}/"
+                 style="font-weight:600;color:var(--tf-accent);text-decoration:none;">
+                {{ u.username }}
+              </a>
+              {% if u.pk == user.pk %}
+              <span class="tf-tool-badge" style="font-size:0.68rem;">you</span>
+              {% endif %}
+            </div>
+          </td>
+          <td style="color:var(--tf-text-muted);">{{ u.email }}</td>
+          <td>
+            {% if u.pk == user.pk %}
+            <!-- Cannot change own roles -->
+            <div class="ap-role-tags" style="display:inline-flex;">
+              {% for r in u.effective_roles %}
+              <span class="ap-role-tag">{{ r }}</span>
+              {% empty %}
+              <span style="color:var(--tf-text-muted);font-size:0.78rem;">—</span>
+              {% endfor %}
+            </div>
+            {% else %}
+            <div class="ap-role-wrap" id="roleWrap-{{ u.username }}">
+              <button type="button" class="ap-role-btn"
+                      onclick="AdminUsers.toggleDrop('{{ u.username }}', this)">
+                <span class="ap-role-tags" id="roleTags-{{ u.username }}">
+                  {% for r in u.effective_roles %}
+                  <span class="ap-role-tag">{{ r }}</span>
+                  {% empty %}
+                  <span style="color:var(--tf-text-muted);font-size:0.78rem;">No role</span>
+                  {% endfor %}
+                </span>
+                <i class="bi bi-chevron-down" style="font-size:0.65rem;flex-shrink:0;"></i>
+              </button>
+              <div class="ap-role-drop" id="roleDrop-{{ u.username }}">
+                {% for role in all_roles %}
+                <label class="ap-role-check-item">
+                  <input type="checkbox" value="{{ role.slug }}"
+                         {% if role.slug in u.effective_roles %}checked{% endif %}
+                         onchange="AdminUsers.setRoles('{{ u.username }}', this.closest('.ap-role-drop'))">
+                  {{ role.name }}
+                </label>
+                {% endfor %}
+              </div>
+            </div>
+            {% endif %}
+          </td>
+          <td>
+            <span id="statusBadge-{{ u.username }}"
+                  class="ap-status-badge {% if u.is_active %}ap-status-active{% else %}ap-status-inactive{% endif %}">
+              {% if u.is_active %}Active{% else %}Inactive{% endif %}
+            </span>
+            {% if not u.is_verified %}
+            <span class="ap-status-badge ap-status-unverified ms-1">Unverified</span>
+            {% endif %}
+          </td>
+          <td style="color:var(--tf-text-muted);">{{ u.created_at|date:"M j, Y" }}</td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <button class="tf-btn tf-btn-secondary"
+                      style="padding:3px 10px;font-size:0.78rem;"
+                      id="toggleBtn-{{ u.username }}"
+                      onclick="AdminUsers.toggleActive('{{ u.username }}', this)"
+                      {% if u.pk == user.pk %}disabled title="Cannot deactivate yourself"{% endif %}>
+                {% if u.is_active %}<i class="bi bi-person-dash"></i>{% else %}<i class="bi bi-person-check"></i>{% endif %}
+              </button>
+              <a href="/admin-panel/users/{{ u.username }}/"
+                 class="tf-btn tf-btn-secondary" style="padding:3px 10px;font-size:0.78rem;">
+                <i class="bi bi-eye"></i>
+              </a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" style="text-align:center;padding:40px;color:var(--tf-text-muted);">
+          No users match your filters.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const AdminUsers = {
+  csrf() { const m = document.cookie.match(/csrftoken=([^;]+)/); return m ? m[1] : ''; },
+  post(url, data) {
+    const fd = new FormData();
+    fd.append('csrfmiddlewaretoken', this.csrf());
+    Object.entries(data).forEach(([k, v]) => fd.append(k, v));
+    return fetch(url, { method: 'POST', body: fd, headers: { 'X-CSRFToken': this.csrf() } })
+      .then(r => r.json());
+  },
+  postRoles(url, roles) {
+    const fd = new FormData();
+    fd.append('csrfmiddlewaretoken', this.csrf());
+    roles.forEach(r => fd.append('roles', r));
+    return fetch(url, { method: 'POST', body: fd, headers: { 'X-CSRFToken': this.csrf() } })
+      .then(r => r.json());
+  },
+  setRoles(username, dropEl) {
+    const roles = [...dropEl.querySelectorAll('input[type="checkbox"]:checked')].map(c => c.value);
+    this.postRoles(`/admin-panel/users/${username}/set-roles/`, roles)
+      .then(data => {
+        if (!data.success) { alert(data.error); return; }
+        const tagsEl = document.getElementById('roleTags-' + username);
+        if (tagsEl) {
+          tagsEl.innerHTML = data.roles.length
+            ? data.roles.map(r => `<span class="ap-role-tag">${r}</span>`).join('')
+            : '<span style="color:var(--tf-text-muted);font-size:0.78rem;">No role</span>';
+        }
+        if (window.TFToast) TFToast.show('Roles updated.', 'success');
+      }).catch(() => alert('Network error.'));
+  },
+  toggleDrop(username, btn) {
+    const drop = document.getElementById('roleDrop-' + username);
+    if (!drop) return;
+    const opening = drop.style.display === 'none' || drop.style.display === '';
+    // Close all
+    document.querySelectorAll('.ap-role-drop').forEach(d => d.style.display = 'none');
+    if (opening) {
+      drop.style.display = 'block';
+      const close = (e) => {
+        const wrap = document.getElementById('roleWrap-' + username);
+        if (wrap && !wrap.contains(e.target)) {
+          drop.style.display = 'none';
+          document.removeEventListener('click', close);
+        }
+      };
+      setTimeout(() => document.addEventListener('click', close), 0);
+    }
+  },
+  toggleActive(username, btn) {
+    this.post(`/admin-panel/users/${username}/toggle-active/`, {})
+      .then(data => {
+        if (!data.success) { alert(data.error); return; }
+        const badge = document.getElementById('statusBadge-' + username);
+        if (data.is_active) {
+          badge.textContent = 'Active';
+          badge.className = 'ap-status-badge ap-status-active';
+          btn.innerHTML = '<i class="bi bi-person-dash"></i>';
+        } else {
+          badge.textContent = 'Inactive';
+          badge.className = 'ap-status-badge ap-status-inactive';
+          btn.innerHTML = '<i class="bi bi-person-check"></i>';
+        }
+        if (window.TFToast) TFToast.show(`User ${data.is_active ? 'activated' : 'deactivated'}.`, 'info');
+      }).catch(() => alert('Network error.'));
+  },
+};
+</script>
+{% endblock %}

@@ -1,0 +1,95 @@
+<!-- ════════════════════════════════════════════ Base64 Modal ═════════════ -->
+<div class="modal fade tf-modal" id="modal-base64" tabindex="-1" aria-labelledby="b64ModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+
+      <div class="modal-header">
+        <div class="d-flex align-items-center gap-3">
+          <div class="tf-tool-icon emerald" style="width:38px;height:38px;font-size:1.1rem;">
+            <i class="bi bi-file-binary-fill"></i>
+          </div>
+          <h5 class="modal-title" id="b64ModalLabel">Base64</h5>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- Mode + Variant -->
+        <div class="row g-3 mb-4">
+          <div class="col-sm-6">
+            <label class="tf-form-label">Mode</label>
+            <div class="tf-checkbox-group">
+              <label class="tf-checkbox-chip checked" id="b64ModeEncode" onclick="TFTools.b64SetMode('encode')">
+                <input type="radio" name="b64mode" value="encode" checked> Encode
+              </label>
+              <label class="tf-checkbox-chip" id="b64ModeDecode" onclick="TFTools.b64SetMode('decode')">
+                <input type="radio" name="b64mode" value="decode"> Decode
+              </label>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <label class="tf-form-label">Variant</label>
+            <div class="tf-checkbox-group">
+              <label class="tf-checkbox-chip checked" id="b64VarStandard" onclick="TFTools.b64SetVariant('standard')">
+                <input type="radio" name="b64variant" value="standard" checked> Standard
+              </label>
+              <label class="tf-checkbox-chip" id="b64VarUrlsafe" onclick="TFTools.b64SetVariant('urlsafe')">
+                <input type="radio" name="b64variant" value="urlsafe"> URL-safe
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Input -->
+        <div class="mb-3">
+          <label class="tf-form-label" id="b64InputLabel">Input Text</label>
+          <textarea id="b64Input" class="tf-input" rows="4"
+                    placeholder="Enter text to encode…" spellcheck="false"></textarea>
+        </div>
+
+        <!-- Output -->
+        <div id="b64OutputWrap" style="display:none;">
+          <label class="tf-form-label" id="b64OutputLabel">Encoded</label>
+          <div style="position:relative;">
+            <textarea id="b64Output" class="tf-input" rows="4" readonly
+                      style="font-family:var(--tf-mono);font-size:0.82rem;"></textarea>
+            <button class="tf-copy-btn" style="position:absolute;top:10px;right:10px;"
+                    onclick="TFTools.copyText(event, document.getElementById('b64Output').value)"
+                    title="Copy output">
+              <i class="bi bi-clipboard"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Error -->
+        <div id="b64Error" class="tf-alert tf-alert-danger" style="display:none;"></div>
+
+      </div>
+
+      <div class="modal-footer gap-2">
+        <div class="dropdown me-auto">
+          <button class="tf-btn tf-btn-secondary tf-export-toggle" type="button"
+                  id="b64ExportBtn" data-bs-toggle="dropdown" aria-expanded="false" disabled>
+            <i class="bi bi-download"></i> Export
+          </button>
+          <ul class="dropdown-menu tf-export-menu">
+            <li><button class="dropdown-item" onclick="TFExport.download('base64','json')"><i class="bi bi-filetype-json me-2"></i>JSON</button></li>
+            <li><button class="dropdown-item" onclick="TFExport.download('base64','csv')"><i class="bi bi-filetype-csv me-2"></i>CSV</button></li>
+            <li><button class="dropdown-item" onclick="TFExport.download('base64','excel')"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Excel</button></li>
+          </ul>
+        </div>
+        <button class="tf-btn tf-btn-secondary" onclick="TFTools.base64Clear()">
+          <i class="bi bi-x-lg"></i> Clear
+        </button>
+        <button class="tf-btn tf-btn-secondary" onclick="TFTools.b64Swap()" title="Swap input ↔ output">
+          <i class="bi bi-arrow-left-right"></i> Swap
+        </button>
+        <button class="tf-btn tf-btn-primary" onclick="TFTools.runBase64()" id="b64RunBtn">
+          <i class="bi bi-file-binary-fill"></i> Convert
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

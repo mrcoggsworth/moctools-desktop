@@ -1,0 +1,17 @@
+{% load tools_extras %}
+<div class="mb-3">
+  <label class="tf-form-label">{{ field.label }}</label>
+  <div class="tf-checkbox-group" data-tf-chip-group="{{ field.name }}">
+    {% for value, display in field.choice_pairs %}
+    <label class="tf-checkbox-chip{% if value == field.default %} checked{% endif %}"
+           onclick="TFTools.selectChip(this)">
+      <input type="radio"
+             data-tf-field="{{ field.name }}"
+             name="spec-chip-{{ field.name }}"
+             value="{{ value }}"
+             {% if value == field.default %}checked{% endif %}>
+      {{ display }}
+    </label>
+    {% endfor %}
+  </div>
+</div>

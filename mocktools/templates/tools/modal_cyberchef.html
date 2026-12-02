@@ -1,0 +1,305 @@
+<!-- ═══════════════════════════════════════ CyberChef Modal ════════════════ -->
+<div class="modal fade" id="modal-cyberchef" tabindex="-1"
+     aria-labelledby="cyberchefModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-fullscreen">
+    <div class="modal-content" style="border-radius:0;">
+
+      <div class="modal-header" style="flex-shrink:0;">
+        <div class="d-flex align-items-center gap-3">
+          <div class="tf-tool-icon emerald" style="width:38px;height:38px;font-size:1.1rem;">
+            <i class="bi bi-cpu-fill"></i>
+          </div>
+          <h5 class="modal-title" id="cyberchefModalLabel">CyberChef</h5>
+          <span class="tf-tool-badge ms-1">Developer</span>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body p-0" style="flex:1;min-height:0;overflow:hidden;">
+        <iframe
+          id="cyberchef-iframe"
+          src="about:blank"
+          title="CyberChef"
+          style="width:100%;height:100%;border:none;display:block;"
+          sandbox="allow-scripts allow-same-origin allow-downloads allow-modals allow-popups allow-forms">
+        </iframe>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var modal  = document.getElementById('modal-cyberchef');
+  var iframe = document.getElementById('cyberchef-iframe');
+  var loaded = false;
+
+  // ── Theme definitions ──────────────────────────────────────────────────────
+  var THEMES = {
+    // MockTools theme → [CyberChef base class, overrides object]
+    ember: {
+      base: 'classic',
+      vars: {
+        '--primary-background-colour':       '#f4f5f7',
+        '--secondary-background-colour':     '#ffffff',
+        '--primary-border-colour':           '#e2e4ea',
+        '--secondary-border-colour':         '#eef0f4',
+        '--primary-font-colour':             '#1a1d27',
+        '--category-list-font-colour':       '#f97316',
+        '--loader-outer-colour':             '#f97316',
+        '--btn-success-bg-colour':           '#f97316',
+        '--btn-success-border-colour':       '#ea6c0a',
+        '--btn-success-hover-bg-colour':     '#ea6c0a',
+        '--btn-success-hover-border-colour': '#d4600a',
+      },
+    },
+    midnight: {
+      base: 'dark',
+      vars: {
+        '--primary-background-colour':       '#161b22',
+        '--secondary-background-colour':     '#0d1117',
+        '--primary-border-colour':           '#30363d',
+        '--secondary-border-colour':         '#21262d',
+        '--primary-font-colour':             '#e6edf3',
+        '--title-background-colour':         '#0d1117',
+        '--op-list-operation-bg-colour':     '#21262d',
+        '--rec-list-operation-bg-colour':    '#161b22',
+        '--category-list-font-colour':       '#818cf8',
+        '--loader-outer-colour':             '#818cf8',
+        '--btn-success-bg-colour':           '#818cf8',
+        '--btn-success-border-colour':       '#6366f1',
+        '--btn-success-hover-bg-colour':     '#6366f1',
+        '--btn-success-hover-border-colour': '#4f46e5',
+        '--btn-success-font-colour':         '#0d1117',
+        '--btn-success-hover-font-colour':   '#0d1117',
+      },
+    },
+    terminal: {
+      base: 'dark',
+      vars: {
+        '--primary-background-colour':       '#141414',
+        '--secondary-background-colour':     '#0a0a0a',
+        '--primary-border-colour':           '#2a2a2a',
+        '--secondary-border-colour':         '#1e1e1e',
+        '--primary-font-colour':             '#c8ffc8',
+        '--subtext-font-colour':             '#4ade80',
+        '--title-colour':                    '#c8ffc8',
+        '--title-background-colour':         '#0a0a0a',
+        '--op-list-operation-bg-colour':     '#1e1e1e',
+        '--rec-list-operation-bg-colour':    '#141414',
+        '--category-list-font-colour':       '#4ade80',
+        '--loader-outer-colour':             '#4ade80',
+        '--btn-success-bg-colour':           '#4ade80',
+        '--btn-success-border-colour':       '#22c55e',
+        '--btn-success-hover-bg-colour':     '#22c55e',
+        '--btn-success-hover-border-colour': '#16a34a',
+        '--btn-success-font-colour':         '#0a0a0a',
+        '--btn-success-hover-font-colour':   '#0a0a0a',
+        '--fixed-width-font-family':         '"JetBrains Mono", "Fira Code", monospace',
+        '--primary-font-family':             '"JetBrains Mono", "Fira Code", monospace',
+      },
+    },
+    arctic: {
+      base: 'classic',
+      vars: {
+        '--primary-background-colour':       '#f0f8ff',
+        '--secondary-background-colour':     '#deedf8',
+        '--primary-border-colour':           '#b8d4eb',
+        '--secondary-border-colour':         '#cce0f0',
+        '--primary-font-colour':             '#0c2340',
+        '--category-list-font-colour':       '#0ea5e9',
+        '--loader-outer-colour':             '#0ea5e9',
+        '--btn-success-bg-colour':           '#0ea5e9',
+        '--btn-success-border-colour':       '#0284c7',
+        '--btn-success-hover-bg-colour':     '#0284c7',
+        '--btn-success-hover-border-colour': '#0369a1',
+      },
+    },
+    rose: {
+      base: 'classic',
+      vars: {
+        '--primary-background-colour':       '#fff1f2',
+        '--secondary-background-colour':     '#ffffff',
+        '--primary-border-colour':           '#fecdd3',
+        '--secondary-border-colour':         '#ffe4e6',
+        '--primary-font-colour':             '#3d0f1c',
+        '--category-list-font-colour':       '#f43f5e',
+        '--loader-outer-colour':             '#f43f5e',
+        '--btn-success-bg-colour':           '#f43f5e',
+        '--btn-success-border-colour':       '#e11d48',
+        '--btn-success-hover-bg-colour':     '#e11d48',
+        '--btn-success-hover-border-colour': '#be123c',
+      },
+    },
+    dracula: {
+      base: 'dark',
+      vars: {
+        '--primary-background-colour':       '#282a36',
+        '--secondary-background-colour':     '#1e1f29',
+        '--primary-border-colour':           '#44475a',
+        '--secondary-border-colour':         '#383a4a',
+        '--primary-font-colour':             '#f8f8f2',
+        '--subtext-font-colour':             '#6272a4',
+        '--title-colour':                    '#f8f8f2',
+        '--title-background-colour':         '#1e1f29',
+        '--op-list-operation-bg-colour':     '#383a4a',
+        '--rec-list-operation-bg-colour':    '#282a36',
+        '--category-list-font-colour':       '#bd93f9',
+        '--loader-outer-colour':             '#bd93f9',
+        '--btn-success-bg-colour':           '#bd93f9',
+        '--btn-success-border-colour':       '#a679f0',
+        '--btn-success-hover-bg-colour':     '#a679f0',
+        '--btn-success-hover-border-colour': '#8c5fe0',
+        '--btn-success-font-colour':         '#1e1f29',
+        '--btn-success-hover-font-colour':   '#1e1f29',
+      },
+    },
+    abyss: {
+      base: 'dark',
+      vars: {
+        '--primary-background-colour':       '#0a0f1e',
+        '--secondary-background-colour':     '#060a14',
+        '--primary-border-colour':           '#1a2440',
+        '--secondary-border-colour':         '#111829',
+        '--primary-font-colour':             '#c8d8f0',
+        '--subtext-font-colour':             '#4a6a9a',
+        '--title-colour':                    '#c8d8f0',
+        '--title-background-colour':         '#060a14',
+        '--op-list-operation-bg-colour':     '#111829',
+        '--rec-list-operation-bg-colour':    '#0a0f1e',
+        '--category-list-font-colour':       '#38bdf8',
+        '--loader-outer-colour':             '#38bdf8',
+        '--btn-success-bg-colour':           '#38bdf8',
+        '--btn-success-border-colour':       '#0ea5e9',
+        '--btn-success-hover-bg-colour':     '#0ea5e9',
+        '--btn-success-hover-border-colour': '#0284c7',
+        '--btn-success-font-colour':         '#060a14',
+        '--btn-success-hover-font-colour':   '#060a14',
+      },
+    },
+    sage: {
+      base: 'classic',
+      vars: {
+        '--primary-background-colour':       '#f0f4f0',
+        '--secondary-background-colour':     '#e4ece4',
+        '--primary-border-colour':           '#c2d4c2',
+        '--secondary-border-colour':         '#d4e4d4',
+        '--primary-font-colour':             '#1a2e1a',
+        '--category-list-font-colour':       '#4a8c5c',
+        '--loader-outer-colour':             '#4a8c5c',
+        '--btn-success-bg-colour':           '#4a8c5c',
+        '--btn-success-border-colour':       '#3a7048',
+        '--btn-success-hover-bg-colour':     '#3a7048',
+        '--btn-success-hover-border-colour': '#2d5838',
+      },
+    },
+    sunset: {
+      base: 'classic',
+      vars: {
+        '--primary-background-colour':       '#fff8f0',
+        '--secondary-background-colour':     '#ffffff',
+        '--primary-border-colour':           '#fde4c8',
+        '--secondary-border-colour':         '#fef0e0',
+        '--primary-font-colour':             '#2d1a0a',
+        '--category-list-font-colour':       '#f97316',
+        '--loader-outer-colour':             '#f97316',
+        '--btn-success-bg-colour':           '#f97316',
+        '--btn-success-border-colour':       '#ea6c0a',
+        '--btn-success-hover-bg-colour':     '#ea6c0a',
+        '--btn-success-hover-border-colour': '#d4600a',
+      },
+    },
+    cyberpunk: {
+      base: 'dark',
+      vars: {
+        '--primary-background-colour':       '#100f1e',
+        '--secondary-background-colour':     '#07060d',
+        '--primary-border-colour':           '#2a1f5e',
+        '--secondary-border-colour':         '#1a1530',
+        '--primary-font-colour':             '#f0e8ff',
+        '--subtext-font-colour':             '#7060b0',
+        '--title-colour':                    '#f0e8ff',
+        '--title-background-colour':         '#07060d',
+        '--op-list-operation-bg-colour':     '#18162e',
+        '--rec-list-operation-bg-colour':    '#100f1e',
+        '--category-list-font-colour':       '#f7e000',
+        '--loader-outer-colour':             '#f7e000',
+        '--btn-success-bg-colour':           '#f7e000',
+        '--btn-success-border-colour':       '#d4be00',
+        '--btn-success-hover-bg-colour':     '#d4be00',
+        '--btn-success-hover-border-colour': '#b0a000',
+        '--btn-success-font-colour':         '#07060d',
+        '--btn-success-hover-font-colour':   '#07060d',
+      },
+    },
+  };
+
+  // ── Apply MockTools theme to the loaded CyberChef iframe ──────────────────
+  function applyTheme() {
+    var mocktoolsTheme = document.documentElement.getAttribute('data-theme') || 'ember';
+    var cfg = THEMES[mocktoolsTheme] || THEMES.ember;
+    var doc = iframe.contentDocument;
+    if (!doc || !doc.documentElement) return;
+
+    // 1. Set CyberChef's native theme class
+    doc.documentElement.className = cfg.base;
+
+    // 2. Inject (or replace) a <style> block with our variable overrides
+    var styleId = 'tf-theme-overrides';
+    var existing = doc.getElementById(styleId);
+    if (existing) existing.remove();
+
+    var css = ':root{' +
+      Object.entries(cfg.vars).map(function(e) {
+        return e[0] + ':' + e[1] + '!important';
+      }).join(';') +
+    '}' +
+    // Hide the CyberChef top navigation bar and download modal
+    '#banner{display:none!important}' +
+    '#download-modal{display:none!important}';
+
+    var style = doc.createElement('style');
+    style.id = styleId;
+    style.textContent = css;
+    doc.head.appendChild(style);
+
+    // 3. Sync localStorage so CyberChef remembers the theme on next load
+    try {
+      var opts = JSON.parse(iframe.contentWindow.localStorage.getItem('options') || '{}');
+      opts.theme = cfg.base;
+      iframe.contentWindow.localStorage.setItem('options', JSON.stringify(opts));
+    } catch (_) {}
+  }
+
+  // ── Modal open ────────────────────────────────────────────────────────────
+  modal.addEventListener('show.bs.modal', function () {
+    if (!loaded) {
+      loaded = true;
+      iframe.addEventListener('load', applyTheme);
+      iframe.src = '/static/cyberchef/index.html';
+    } else {
+      applyTheme();
+    }
+
+    // Audit log (fire-and-forget)
+    var csrf = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+    var fd = new FormData();
+    fd.append('csrfmiddlewaretoken', csrf);
+    fetch('/tools/cyberchef/', {
+      method: 'POST',
+      body: fd,
+      headers: { 'X-CSRFToken': csrf },
+    }).catch(function () {});
+  });
+
+  // ── Re-apply when MockTools theme changes (CRT/theme switcher) ────────────
+  var htmlEl = document.documentElement;
+  var observer = new MutationObserver(function (mutations) {
+    mutations.forEach(function (m) {
+      if (m.attributeName === 'data-theme' && loaded) applyTheme();
+    });
+  });
+  observer.observe(htmlEl, { attributes: true });
+})();
+</script>

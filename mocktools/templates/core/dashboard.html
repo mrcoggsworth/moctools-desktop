@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — MockTools{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+
+{% block content %}
+<div class="tf-page-header">
+  <h1 class="tf-page-title">Dashboard</h1>
+  <p class="tf-page-subtitle">Welcome back, <strong>{{ user.username }}</strong>. Select a tool to get started.</p>
+</div>
+
+{% if tools %}
+<!-- ── Search + filter bar ───────────────────────────────────────────────── -->
+<div class="tf-toolbar">
+  <div class="tf-search-wrap">
+    <i class="bi bi-search"></i>
+    <input type="text" id="toolSearch" class="tf-search-input" placeholder="Search tools…" autocomplete="off">
+    <button class="tf-search-clear" id="toolSearchClear" title="Clear" style="display:none;">
+      <i class="bi bi-x"></i>
+    </button>
+  </div>
+  <div class="tf-filter-chips" id="filterChips">
+    <button class="tf-filter-chip active" data-filter="all">All</button>
+    {% for cat in categories %}
+    <button class="tf-filter-chip" data-filter="{{ cat|lower }}">{{ cat }}</button>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- ── Favorites section (hidden when empty, always in DOM for JS) ──────── -->
+<div id="tf-favorites" class="tf-section-header tf-section-favorites"{% if not user.favorite_tools %} style="display:none;"{% endif %}>
+  <i class="bi bi-star-fill" style="color:#f59e0b;"></i> Favorites
+</div>
+<div class="tf-tools-grid mb-4" id="gridFavorites"{% if not user.favorite_tools %} style="display:none;"{% endif %}>
+  {% for tool in tools %}
+    {% if tool.slug in favorites %}
+      {% include "core/_tool_card.html" with tool=tool favorites=favorites %}
+    {% endif %}
+  {% endfor %}
+</div>
+
+<!-- ── All tools (favorites excluded — they live in gridFavorites) ────────── -->
+<div class="tf-section-header tf-section-all">
+  <i class="bi bi-grid-fill"></i> All Tools
+</div>
+<div class="tf-tools-grid" id="gridAll">
+  {% for tool in tools %}
+    {% if tool.slug not in favorites %}
+      {% include "core/_tool_card.html" with tool=tool favorites=favorites %}
+    {% endif %}
+  {% endfor %}
+</div>
+<div id="toolPagination" style="display:none;"></div>
+
+<!-- No results message (hidden by default) -->
+<div class="tf-empty-state" id="toolNoResults" style="display:none;">
+  <i class="bi bi-search"></i>
+  <p>No tools match your search.</p>
+  <span>Try a different keyword or filter.</span>
+</div>
+
+{% else %}
+<div class="tf-empty-state">
+  <i class="bi bi-slash-circle"></i>
+  <p>No tools are available for your role.</p>
+  <span>Contact an administrator if you believe this is an error.</span>
+</div>
+{% endif %}
+
+{% for tool in tools %}
+  {% if tool.stub %}
+    {% include "tools/modal_stub.html" with stub_slug=tool.slug stub_name=tool.name stub_icon=tool.icon %}
+  {% endif %}
+{% endfor %}
+
+{% endblock %}

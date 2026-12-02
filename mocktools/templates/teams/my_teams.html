@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}My Teams — MockTools{% endblock %}
+{% block nav_teams %}active{% endblock %}
+
+{% block content %}
+<div class="tf-page-header">
+  <h1 class="tf-page-title"><i class="bi bi-people-fill" style="color:var(--tf-accent);"></i> My Teams</h1>
+  <p class="tf-page-subtitle">Teams you manage.</p>
+</div>
+
+{% if teams %}
+<div class="tf-tools-grid">
+  {% for team in teams %}
+  <div class="tf-tool-card" onclick="window.location.href='/teams/{{ team.slug }}/'">
+    <div class="tf-tool-card-header">
+      <div class="tf-tool-icon indigo"><i class="bi bi-people-fill"></i></div>
+    </div>
+    <div class="tf-tool-name">{{ team.name }}</div>
+    <div class="tf-tool-desc">{{ team.description|default:"No description." }}</div>
+    <span class="tf-tool-badge">{{ team.member_count }} member{{ team.member_count|pluralize }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);
+     padding:48px;text-align:center;">
+  <i class="bi bi-people" style="font-size:2.5rem;color:var(--tf-text-muted);"></i>
+  <p style="color:var(--tf-text-muted);margin-top:14px;">You are not managing any teams.</p>
+</div>
+{% endif %}
+{% endblock %}

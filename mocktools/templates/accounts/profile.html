@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}My Account — MockTools{% endblock %}
+{% block nav_dashboard %}{% endblock %}
+
+{% block content %}
+<div class="tf-page-header">
+  <div style="display:flex;align-items:center;gap:16px;">
+    <div class="tf-avatar" style="width:52px;height:52px;font-size:1.1rem;">
+      {{ user.username|slice:":2"|upper }}
+    </div>
+    <div>
+      <h1 class="tf-page-title">{{ user.username }}</h1>
+      <div class="tf-page-subtitle">{{ user.email }}</div>
+    </div>
+  </div>
+</div>
+
+{% if success == 'profile' %}
+<div class="tf-alert tf-alert-success mb-4"><i class="bi bi-check-circle-fill me-2"></i>Profile updated.</div>
+{% endif %}
+
+<!-- ── Account info + Edit profile ──────────────────────────────────────── -->
+<div class="tf-profile-grid">
+
+  <!-- Account details (read-only) -->
+  <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:24px;box-shadow:var(--tf-shadow-sm);">
+    <div class="tf-section-header">Account Details</div>
+    <div class="tf-detail-row">
+      <span class="tf-detail-label">Username</span>
+      <span class="tf-detail-value" style="font-family:var(--tf-mono);">{{ user.username }}</span>
+    </div>
+    <div class="tf-detail-row">
+      <span class="tf-detail-label">Email</span>
+      <span class="tf-detail-value">{{ user.email }}</span>
+    </div>
+    <div class="tf-detail-row">
+      <span class="tf-detail-label">Role</span>
+      <span class="tf-detail-value" style="text-transform:capitalize;">{{ user.role }}</span>
+    </div>
+    <div class="tf-detail-row">
+      <span class="tf-detail-label">Status</span>
+      <span class="tf-detail-value">
+        {% if user.is_verified %}
+          <span class="tf-badge-verified"><i class="bi bi-patch-check-fill"></i> Verified</span>
+        {% else %}
+          <span class="tf-badge-unverified"><i class="bi bi-exclamation-circle-fill"></i> Not verified</span>
+        {% endif %}
+      </span>
+    </div>
+    <div class="tf-detail-row">
+      <span class="tf-detail-label">Member since</span>
+      <span class="tf-detail-value">{{ user.created_at|date:"N j, Y" }}</span>
+    </div>
+    <div class="tf-detail-row">
+      <span class="tf-detail-label">Last login</span>
+      <span class="tf-detail-value">
+        {% if user.last_login_at %}{{ user.last_login_at|date:"N j, Y, g:i a" }}{% else %}—{% endif %}
+      </span>
+    </div>
+    <div class="tf-detail-row">
+      <span class="tf-detail-label">Favorites</span>
+      <span class="tf-detail-value">{{ user.favorite_tools|length }} tool{{ user.favorite_tools|length|pluralize }}</span>
+    </div>
+  </div>
+
+  <!-- Edit profile -->
+  <div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:24px;box-shadow:var(--tf-shadow-sm);">
+    <div class="tf-section-header">Edit Profile</div>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="action" value="profile">
+
+      <div class="mb-3">
+        <label class="tf-form-label">First Name</label>
+        <input type="text" name="first_name" class="tf-input"
+               value="{{ user.first_name }}" placeholder="First name" maxlength="64">
+      </div>
+      <div class="mb-3">
+        <label class="tf-form-label">Last Name</label>
+        <input type="text" name="last_name" class="tf-input"
+               value="{{ user.last_name }}" placeholder="Last name" maxlength="64">
+      </div>
+      <button type="submit" class="tf-btn tf-btn-primary tf-btn-full">
+        <i class="bi bi-floppy-fill"></i> Save Changes
+      </button>
+    </form>
+  </div>
+
+</div>
+
+<!-- ── Activity Log ──────────────────────────────────────────────────────── -->
+<div id="activity-log" style="margin-top:32px;">
+  <div class="tf-section-header" style="margin-bottom:16px;">Activity Log</div>
+  <p class="tf-page-subtitle" style="margin-bottom:16px;">Your last 200 tool actions, most recent first.</p>
+  {% if logs %}
+  <div class="tf-log-table-wrap">
+    <table class="tf-log-table">
+      <thead>
+        <tr>
+          <th>Tool</th>
+          <th>Category</th>
+          <th>Date &amp; Time</th>
+          <th>IP Address</th>
+        </tr>
+      </thead>
+      <tbody id="activityLogBody">
+        {% for entry in logs %}
+        <tr>
+          <td>
+            <span class="tf-log-tool-name">{{ entry.tool_name }}</span>
+            <span class="tf-log-tool-slug">{{ entry.tool_slug }}</span>
+          </td>
+          <td>
+            <span class="tf-tool-badge">{{ entry.tool_slug|cut:"-"|title }}</span>
+          </td>
+          <td class="tf-log-time">
+            <span title="{{ entry.timestamp|date:'Y-m-d H:i:s' }} UTC">
+              {{ entry.timestamp|date:"N j, Y" }}
+              <span class="tf-log-time-sub">{{ entry.timestamp|date:"g:i a" }}</span>
+            </span>
+          </td>
+          <td class="tf-log-ip">{{ entry.ip_address|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div id="activityLogPagination" style="margin-top:16px;"></div>
+  {% else %}
+  <div class="tf-empty-state">
+    <i class="bi bi-clock-history"></i>
+    <p>No activity yet.</p>
+    <span>Tool usage will appear here once you start using tools.</span>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+{% if logs %}
+<script>
+(function () {
+  const tbody  = document.getElementById('activityLogBody');
+  const pageEl = document.getElementById('activityLogPagination');
+  if (!tbody || !pageEl) return;
+
+  const rows   = Array.from(tbody.querySelectorAll('tr'));
+  let pageSize = 25;
+  let current  = 1;
+
+  function totalPages() { return Math.max(1, Math.ceil(rows.length / pageSize)); }
+
+  function render() {
+    const total = totalPages();
+    if (current > total) current = total;
+    const start = (current - 1) * pageSize;
+    const end   = start + pageSize;
+    rows.forEach((r, i) => { r.style.display = (i >= start && i < end) ? '' : 'none'; });
+
+    const pages = [];
+    if (total <= 7) {
+      for (let i = 1; i <= total; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (current > 3) pages.push('…');
+      for (let i = Math.max(2, current - 1); i <= Math.min(total - 1, current + 1); i++) pages.push(i);
+      if (current < total - 2) pages.push('…');
+      pages.push(total);
+    }
+
+    let html = '<div class="tf-pagination">';
+    html += `<button class="tf-page-btn" data-page="${current - 1}" ${current === 1 ? 'disabled' : ''}><i class="bi bi-chevron-left"></i></button>`;
+    pages.forEach(p => {
+      if (p === '…') {
+        html += '<button class="tf-page-btn" disabled>…</button>';
+      } else {
+        html += `<button class="tf-page-btn${p === current ? ' active' : ''}" data-page="${p}">${p}</button>`;
+      }
+    });
+    html += `<button class="tf-page-btn" data-page="${current + 1}" ${current === total ? 'disabled' : ''}><i class="bi bi-chevron-right"></i></button>`;
+    html += '<span class="tf-page-sizer">Show: <select class="tf-page-size-select" id="activityPageSizeSelect">';
+    [25, 50, 100, 200].forEach(n => {
+      html += `<option value="${n}"${n === pageSize ? ' selected' : ''}>${n}</option>`;
+    });
+    html += '</select></span></div>';
+    pageEl.innerHTML = html;
+
+    pageEl.querySelectorAll('[data-page]').forEach(btn => {
+      btn.addEventListener('click', function () {
+        current = parseInt(this.dataset.page, 10);
+        render();
+        document.getElementById('activity-log').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+    document.getElementById('activityPageSizeSelect').addEventListener('change', function () {
+      pageSize = parseInt(this.value, 10);
+      current  = 1;
+      render();
+    });
+  }
+
+  render();
+})();
+</script>
+{% endif %}
+{% endblock %}

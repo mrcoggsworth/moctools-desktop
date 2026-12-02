@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Verification Failed — MockTools{% endblock %}
+{% block auth_content %}
+<div class="tf-auth-card" style="text-align:center;">
+  <div style="font-size:3rem;margin-bottom:16px;">❌</div>
+  <h2 class="tf-auth-title">Invalid verification link</h2>
+  <p class="tf-auth-subtitle">This link is expired or invalid. Please register again or contact support.</p>
+  <a href="{% url 'accounts:register' %}" class="tf-btn tf-btn-secondary mt-2">
+    <i class="bi bi-person-plus-fill"></i> Register Again
+  </a>
+</div>
+{% endblock auth_content %}

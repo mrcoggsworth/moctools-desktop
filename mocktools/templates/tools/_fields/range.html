@@ -1,0 +1,19 @@
+<div class="mb-4">
+  <label class="tf-form-label d-flex justify-content-between">
+    <span>{{ field.label }}</span>
+    <strong id="range-display-{{ field.name }}"
+            style="color:var(--tf-accent);font-family:var(--tf-mono);">{{ field.default }}</strong>
+  </label>
+  <input type="range"
+         id="field-{{ field.name }}"
+         data-tf-field="{{ field.name }}"
+         class="tf-range"
+         min="{{ field.min_value }}"
+         max="{{ field.max_value }}"
+         value="{{ field.default }}"
+         oninput="document.getElementById('range-display-{{ field.name }}').textContent = this.value">
+  <div class="d-flex justify-content-between"
+       style="font-size:.75rem;color:var(--tf-text-muted);margin-top:4px;">
+    <span>{{ field.min_value }}</span><span>{{ field.max_value }}</span>
+  </div>
+</div>

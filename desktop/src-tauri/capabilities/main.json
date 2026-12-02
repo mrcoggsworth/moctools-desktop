@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "Local tools and preferences for the main PoC window",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "clipboard-manager:allow-write-text",
+    "allow-run-tool",
+    "allow-load-preferences",
+    "allow-save-preferences",
+    "allow-load-activity",
+    "allow-clear-activity",
+    "allow-export-result"
+  ]
+}

@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block title %}{{ team.name }} — Admin — MockTools{% endblock %}
+{% block nav_admin %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ap-table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+  .ap-table th { padding:9px 12px; text-align:left; font-weight:600; font-size:0.78rem;
+    text-transform:uppercase; letter-spacing:.05em; color:var(--tf-text-muted);
+    border-bottom:2px solid var(--tf-border); background:var(--tf-surface-2); }
+  .ap-table td { padding:10px 12px; border-bottom:1px solid var(--tf-border); vertical-align:middle; }
+  .ap-table tbody tr:hover { background:var(--tf-surface-2); }
+  .ap-badge-manager { font-size:0.7rem;padding:2px 8px;border-radius:20px;font-weight:600;
+    background:rgba(var(--tf-accent-rgb,99,102,241),0.12);color:var(--tf-accent); }
+  .tool-check-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:14px; }
+  .tool-check-item { display:flex;align-items:center;gap:10px;padding:10px 14px;
+    background:var(--tf-surface-2);border:1px solid var(--tf-border);
+    border-radius:var(--tf-radius-sm);cursor:pointer;transition:border-color .15s; }
+  .tool-check-item:hover { border-color:var(--tf-accent); }
+  .tool-check-item input[type="checkbox"] { accent-color:var(--tf-accent);width:16px;height:16px;flex-shrink:0; }
+  .tool-check-item.checked { border-color:var(--tf-accent);background:var(--tf-accent-soft); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tf-page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+  <div>
+    <a href="/admin-panel/teams/" class="tf-tool-badge" style="margin-bottom:8px;display:inline-block;text-decoration:none;">
+      <i class="bi bi-arrow-left"></i> Teams
+    </a>
+    <h1 class="tf-page-title"><i class="bi bi-people-fill" style="color:var(--tf-accent);"></i> {{ team.name }}</h1>
+    <p class="tf-page-subtitle">
+      <code style="font-size:0.8rem;">{{ team.slug }}</code>
+      {% if team.description %}
+      &nbsp;·&nbsp; {{ team.description }}
+      {% endif %}
+      &nbsp;·&nbsp; <span style="color:var(--tf-text-muted);">Created {{ team.created_at|date:"M j, Y" }}</span>
+    </p>
+  </div>
+</div>
+
+<!-- ── Members section ──────────────────────────────────────────────────────── -->
+<div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);overflow:hidden;margin-bottom:28px;">
+  <div style="padding:16px 18px;border-bottom:1px solid var(--tf-border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    <span style="font-weight:700;font-size:0.95rem;"><i class="bi bi-person-fill"></i> Members</span>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <input type="text" id="addMemberInput" class="tf-input" placeholder="Username…"
+             style="width:180px;" onkeydown="if(event.key==='Enter')TeamDetail.addMember()">
+      <button class="tf-btn tf-btn-primary" style="padding:5px 12px;" onclick="TeamDetail.addMember()">
+        <i class="bi bi-plus-lg"></i> Add
+      </button>
+    </div>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="ap-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Email</th>
+          <th>System Roles</th>
+          <th>Manager</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="membersTableBody">
+        {% for m in memberships %}
+        <tr id="memberRow-{{ m.user.username }}">
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:28px;height:28px;border-radius:50%;background:var(--tf-accent-soft);
+                   color:var(--tf-accent);font-size:0.7rem;font-weight:700;
+                   display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                {{ m.user.username|slice:":2"|upper }}
+              </div>
+              <a href="/admin-panel/users/{{ m.user.username }}/"
+                 style="font-weight:600;color:var(--tf-accent);text-decoration:none;">
+                {{ m.user.username }}
+              </a>
+            </div>
+          </td>
+          <td style="color:var(--tf-text-muted);">{{ m.user.email }}</td>
+          <td>
+            {% for r in m.user.effective_roles %}
+            <span class="tf-tool-badge" style="font-size:0.7rem;margin-right:3px;">{{ r }}</span>
+            {% empty %}
+            <span style="color:var(--tf-text-muted);">—</span>
+            {% endfor %}
+          </td>
+          <td>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="mgr-{{ m.user.username }}"
+                     {% if m.is_manager %}checked{% endif %}
+                     onchange="TeamDetail.setManager('{{ m.user.username }}', this.checked)"
+                     style="accent-color:var(--tf-accent);width:16px;height:16px;">
+              <span id="mgrLabel-{{ m.user.username }}" class="ap-badge-manager" {% if not m.is_manager %}style="display:none;"{% endif %}>Manager</span>
+            </label>
+          </td>
+          <td>
+            <button class="tf-btn tf-btn-secondary"
+                    style="padding:3px 10px;font-size:0.78rem;color:#ef4444;border-color:rgba(239,68,68,0.3);"
+                    onclick="TeamDetail.removeMember('{{ m.user.username }}')">
+              <i class="bi bi-person-dash"></i> Remove
+            </button>
+          </td>
+        </tr>
+        {% empty %}
+        <tr id="emptyMemberRow"><td colspan="5" style="text-align:center;padding:30px;color:var(--tf-text-muted);">
+          No members yet.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── Tool Access section ──────────────────────────────────────────────────── -->
+<div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);padding:20px;margin-bottom:28px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-wrap:wrap;gap:10px;">
+    <span style="font-weight:700;font-size:0.95rem;"><i class="bi bi-toggles"></i> Tool Access</span>
+    <button class="tf-btn tf-btn-primary" style="padding:5px 14px;" onclick="TeamDetail.saveToolAccess()">
+      <i class="bi bi-floppy-fill"></i> Save Tool Access
+    </button>
+  </div>
+  <p style="color:var(--tf-text-muted);font-size:0.82rem;margin-bottom:4px;">
+    Select which tools this team can access. Members will inherit access to all checked tools (unless they have a team role that restricts them further).
+  </p>
+  <div class="tool-check-grid" id="toolCheckGrid">
+    {% for tool in all_tools %}
+    <label class="tool-check-item {% if tool.slug in granted_slugs %}checked{% endif %}"
+           id="toolCheckLabel-{{ tool.slug }}">
+      <input type="checkbox" id="toolCheck-{{ tool.slug }}" value="{{ tool.slug }}"
+             {% if tool.slug in granted_slugs %}checked{% endif %}
+             onchange="TeamDetail.onToolCheck(this)">
+      <div>
+        <div style="font-size:0.85rem;font-weight:600;">
+          <i class="bi {{ tool.icon }}" style="color:var(--tf-accent);margin-right:4px;"></i>
+          {{ tool.name }}
+        </div>
+        <div style="font-size:0.72rem;color:var(--tf-text-muted);">{{ tool.category }}</div>
+      </div>
+    </label>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+const TeamDetail = {
+  slug: '{{ team.slug }}',
+  csrf() { const m = document.cookie.match(/csrftoken=([^;]+)/); return m ? m[1] : ''; },
+  post(url, data) {
+    const fd = new FormData();
+    fd.append('csrfmiddlewaretoken', this.csrf());
+    Object.entries(data).forEach(([k, v]) => fd.append(k, v));
+    return fetch(url, { method: 'POST', body: fd, headers: { 'X-CSRFToken': this.csrf() } })
+      .then(r => r.json());
+  },
+  postList(url, key, values) {
+    const fd = new FormData();
+    fd.append('csrfmiddlewaretoken', this.csrf());
+    values.forEach(v => fd.append(key, v));
+    return fetch(url, { method: 'POST', body: fd, headers: { 'X-CSRFToken': this.csrf() } })
+      .then(r => r.json());
+  },
+  addMember() {
+    const username = document.getElementById('addMemberInput').value.trim();
+    if (!username) return;
+    this.post(`/admin-panel/teams/${this.slug}/members/add/`, { username })
+      .then(data => {
+        if (!data.success) { alert(data.error); return; }
+        document.getElementById('addMemberInput').value = '';
+        const emptyRow = document.getElementById('emptyMemberRow');
+        if (emptyRow) emptyRow.remove();
+        const tbody = document.getElementById('membersTableBody');
+        const tr = document.createElement('tr');
+        tr.id = 'memberRow-' + data.username;
+        tr.innerHTML = `
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:28px;height:28px;border-radius:50%;background:var(--tf-accent-soft);
+                   color:var(--tf-accent);font-size:0.7rem;font-weight:700;
+                   display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                ${data.username.slice(0,2).toUpperCase()}
+              </div>
+              <a href="/admin-panel/users/${data.username}/"
+                 style="font-weight:600;color:var(--tf-accent);text-decoration:none;">${data.username}</a>
+            </div>
+          </td>
+          <td style="color:var(--tf-text-muted);">${data.email}</td>
+          <td><span style="color:var(--tf-text-muted);">—</span></td>
+          <td>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+              <input type="checkbox" id="mgr-${data.username}"
+                     onchange="TeamDetail.setManager('${data.username}', this.checked)"
+                     style="accent-color:var(--tf-accent);width:16px;height:16px;">
+              <span id="mgrLabel-${data.username}" class="ap-badge-manager" style="display:none;">Manager</span>
+            </label>
+          </td>
+          <td>
+            <button class="tf-btn tf-btn-secondary"
+                    style="padding:3px 10px;font-size:0.78rem;color:#ef4444;border-color:rgba(239,68,68,0.3);"
+                    onclick="TeamDetail.removeMember('${data.username}')">
+              <i class="bi bi-person-dash"></i> Remove
+            </button>
+          </td>`;
+        tbody.appendChild(tr);
+        if (window.TFToast) TFToast.show(`${data.username} added to team.`, 'success');
+      }).catch(() => alert('Network error.'));
+  },
+  removeMember(username) {
+    if (!confirm(`Remove ${username} from this team?`)) return;
+    this.post(`/admin-panel/teams/${this.slug}/members/remove/`, { username })
+      .then(data => {
+        if (!data.success) { alert(data.error); return; }
+        const row = document.getElementById('memberRow-' + username);
+        if (row) row.remove();
+        if (window.TFToast) TFToast.show(`${username} removed.`, 'info');
+      }).catch(() => alert('Network error.'));
+  },
+  setManager(username, isManager) {
+    this.post(`/admin-panel/teams/${this.slug}/members/set-manager/`, {
+      username, is_manager: isManager ? 'true' : 'false'
+    }).then(data => {
+      if (!data.success) {
+        // Revert the checkbox
+        const cb = document.getElementById('mgr-' + username);
+        if (cb) cb.checked = !isManager;
+        alert(data.error); return;
+      }
+      const label = document.getElementById('mgrLabel-' + username);
+      if (label) label.style.display = isManager ? 'inline' : 'none';
+      if (window.TFToast) TFToast.show(`Manager status updated.`, 'success');
+    }).catch(() => alert('Network error.'));
+  },
+  onToolCheck(checkbox) {
+    const label = document.getElementById('toolCheckLabel-' + checkbox.value);
+    if (label) label.classList.toggle('checked', checkbox.checked);
+  },
+  saveToolAccess() {
+    const checked = [...document.querySelectorAll('#toolCheckGrid input[type="checkbox"]:checked')]
+      .map(c => c.value);
+    this.postList(`/admin-panel/teams/${this.slug}/tools/`, 'tool_slugs', checked)
+      .then(data => {
+        if (!data.success) { alert(data.error); return; }
+        if (window.TFToast) TFToast.show('Tool access saved.', 'success');
+      }).catch(() => alert('Network error.'));
+  },
+};
+</script>
+{% endblock %}

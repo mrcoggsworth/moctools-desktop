@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-load-activity"
+description = "Enables the load_activity command without any pre-configured scope."
+commands.allow = ["load_activity"]
+
+[[permission]]
+identifier = "deny-load-activity"
+description = "Denies the load_activity command without any pre-configured scope."
+commands.deny = ["load_activity"]

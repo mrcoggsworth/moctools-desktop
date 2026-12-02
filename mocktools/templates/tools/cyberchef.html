@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}CyberChef — MockTools{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Remove the default content padding so the iframe can fill the full area */
+  .tf-content {
+    padding: 0 !important;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .tf-main {
+    overflow: hidden;
+  }
+  #cyberchef-frame {
+    flex: 1;
+    width: 100%;
+    border: none;
+    min-height: 0;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<iframe
+  id="cyberchef-frame"
+  src="/static/cyberchef/index.html"
+  title="CyberChef"
+  allowfullscreen
+  sandbox="allow-scripts allow-same-origin allow-downloads allow-modals allow-popups allow-forms">
+</iframe>
+{% endblock %}

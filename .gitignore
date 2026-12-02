@@ -1,0 +1,51 @@
+# Local secrets and machine-specific settings
+.env
+.env.*
+*.env
+!.env.example
+!*.env.example
+*.pem
+*.key
+local_settings.py
+.claude/
+.codex/
+
+# Dependencies, generated assets, and build output
+node_modules/
+target/
+dist/
+build/
+desktop/src-tauri/gen/
+.venv/
+venv/
+.environ/
+__pycache__/
+*.py[cod]
+*.egg-info/
+staticfiles/
+
+# Local application data and test output
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.log
+logs/
+test-results/
+playwright-report/
+.pytest_cache/
+.coverage*
+htmlcov/
+.mypy_cache/
+
+# Original import archive; extracted source is tracked in mocktools/
+/mocktools.zip
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~

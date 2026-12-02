@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Tool Access — Admin — MockTools{% endblock %}
+{% block nav_admin %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+  .ta-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .ta-table th {
+    padding: 10px 14px; text-align: center; font-size: 0.75rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .06em; color: var(--tf-text-muted);
+    border-bottom: 2px solid var(--tf-border); background: var(--tf-surface-2);
+    white-space: nowrap;
+  }
+  .ta-table th.ta-tool-col { text-align: left; min-width: 220px; }
+  .ta-table td {
+    padding: 10px 14px; border-bottom: 1px solid var(--tf-border); vertical-align: middle;
+  }
+  .ta-table td.ta-role-cell { text-align: center; }
+  .ta-table tbody tr:hover { background: var(--tf-surface-2); }
+
+  /* Category separator rows */
+  .ta-cat-row td {
+    padding: 6px 14px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--tf-text-muted); background: var(--tf-surface-2);
+    border-bottom: 1px solid var(--tf-border);
+  }
+
+  /* Tool name cell */
+  .ta-tool-info { display: flex; align-items: center; gap: 10px; }
+  .ta-tool-icon {
+    width: 30px; height: 30px; border-radius: 6px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 0.85rem;
+  }
+
+  /* Override indicator */
+  .ta-modified-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--tf-accent);
+    display: inline-block; margin-left: 6px; flex-shrink: 0;
+    title: "Roles overridden from default";
+  }
+
+  /* Checkbox styling */
+  .ta-cb {
+    width: 17px; height: 17px; cursor: pointer; accent-color: var(--tf-accent);
+  }
+
+  /* Reset button */
+  .ta-reset-btn {
+    font-size: 0.72rem; padding: 2px 8px; border-radius: 20px;
+    background: transparent; border: 1px solid var(--tf-border);
+    color: var(--tf-text-muted); cursor: pointer; white-space: nowrap;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .ta-reset-btn:hover { border-color: var(--tf-accent); color: var(--tf-accent); }
+  .ta-reset-btn[hidden] { display: none; }
+
+  /* Saving indicator */
+  .ta-saving { font-size: 0.72rem; color: var(--tf-text-muted); margin-left: 4px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tf-page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+  <div>
+    <a href="/admin-panel/" class="tf-tool-badge" style="margin-bottom:8px;display:inline-block;text-decoration:none;">
+      <i class="bi bi-arrow-left"></i> Admin
+    </a>
+    <h1 class="tf-page-title">Tool Access</h1>
+    <p class="tf-page-subtitle">Control which roles can see and use each tool. Changes take effect immediately.</p>
+  </div>
+</div>
+
+<!-- Legend -->
+<div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;font-size:0.8rem;color:var(--tf-text-muted);">
+  <span><span class="ta-modified-dot"></span> Role override active (differs from registry default)</span>
+  <span style="display:flex;align-items:center;gap:5px;">
+    <span class="tf-tool-badge" style="background:rgba(234,179,8,0.12);color:#ca8a04;border-color:rgba(234,179,8,0.2);">Coming Soon</span>
+    Stub / placeholder tool
+  </span>
+</div>
+
+<div style="background:var(--tf-surface);border:1px solid var(--tf-border);border-radius:var(--tf-radius);overflow:hidden;">
+  <div style="overflow-x:auto;">
+    <table class="ta-table" id="taTable">
+      <thead>
+        <tr>
+          <th class="ta-tool-col">Tool</th>
+          {% for role in all_roles %}
+          <th>{{ role.name }}</th>
+          {% endfor %}
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% regroup tools by category as tools_by_cat %}
+        {% for cat_group in tools_by_cat %}
+        <tr class="ta-cat-row">
+          <td colspan="{{ all_roles|length|add:2 }}">{{ cat_group.grouper }}</td>
+        </tr>
+        {% for tool in cat_group.list %}
+        <tr id="taRow-{{ tool.slug }}" data-slug="{{ tool.slug }}"
+            data-default='{{ tool.default_roles|join:"," }}'
+            data-override="{{ tool.is_override|yesno:'true,false' }}">
+          <td>
+            <div class="ta-tool-info">
+              <div class="ta-tool-icon {{ tool.color }}">
+                <i class="bi {{ tool.icon }}"></i>
+              </div>
+              <div>
+                <div style="font-weight:600;">
+                  {{ tool.name }}
+                  <span class="ta-modified-dot" id="taDot-{{ tool.slug }}"
+                        {% if not tool.is_override %}hidden{% endif %}
+                        title="Overridden from default"></span>
+                </div>
+                {% if tool.stub %}
+                <span class="tf-tool-badge" style="background:rgba(234,179,8,0.12);color:#ca8a04;border-color:rgba(234,179,8,0.2);font-size:0.68rem;">Coming Soon</span>
+                {% endif %}
+              </div>
+            </div>
+          </td>
+          {% for role in all_roles %}
+          <td class="ta-role-cell">
+            <input type="checkbox" class="ta-cb" data-slug="{{ tool.slug }}" data-role="{{ role.slug }}"
+                   {% if role.slug in tool.effective_roles %}checked{% endif %}
+                   title="{{ role.name }}">
+          </td>
+          {% endfor %}
+          <td style="white-space:nowrap;">
+            <button class="ta-reset-btn" data-slug="{{ tool.slug }}"
+                    {% if not tool.is_override %}hidden{% endif %}
+                    title="Reset to registry default">
+              <i class="bi bi-arrow-counterclockwise"></i> Reset
+            </button>
+            <span class="ta-saving" id="taSaving-{{ tool.slug }}" style="display:none;">
+              <span class="spinner-border spinner-border-sm" style="width:.7rem;height:.7rem;"></span>
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function () {
+  function csrf() {
+    var m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? m[1] : '';
+  }
+
+  function saveRoles(slug, roles, action) {
+    var saving = document.getElementById('taSaving-' + slug);
+    if (saving) saving.style.display = '';
+
+    var fd = new FormData();
+    fd.append('csrfmiddlewaretoken', csrf());
+    fd.append('action', action || 'save');
+    roles.forEach(function (r) { fd.append('roles', r); });
+
+    fetch('/admin-panel/tools/' + slug + '/set-roles/', {
+      method: 'POST', body: fd, headers: { 'X-CSRFToken': csrf() },
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data.success) {
+          if (window.TFToast) TFToast.show(data.error || 'Error saving.', 'danger');
+          return;
+        }
+        var row  = document.getElementById('taRow-' + slug);
+        var dot  = document.getElementById('taDot-' + slug);
+        var resetBtn = row ? row.querySelector('.ta-reset-btn') : null;
+
+        if (data.is_override) {
+          if (dot)      dot.removeAttribute('hidden');
+          if (resetBtn) resetBtn.removeAttribute('hidden');
+        } else {
+          // Reset: sync checkboxes to default roles
+          if (dot)      dot.setAttribute('hidden', '');
+          if (resetBtn) resetBtn.setAttribute('hidden', '');
+          var defaults = row ? (row.dataset.default || '').split(',') : [];
+          row.querySelectorAll('.ta-cb').forEach(function (cb) {
+            cb.checked = defaults.indexOf(cb.dataset.role) !== -1;
+          });
+        }
+
+        if (window.TFToast) TFToast.show('Saved.', 'success', 1500);
+      })
+      .catch(function () {
+        if (window.TFToast) TFToast.show('Network error.', 'danger');
+      })
+      .finally(function () {
+        if (saving) saving.style.display = 'none';
+      });
+  }
+
+  // Collect all checked roles for a slug and save
+  function commitRoles(slug) {
+    var roles = [];
+    document.querySelectorAll('.ta-cb[data-slug="' + slug + '"]').forEach(function (cb) {
+      if (cb.checked) roles.push(cb.dataset.role);
+    });
+    saveRoles(slug, roles, 'save');
+  }
+
+  // Debounce per-slug to avoid multiple saves when clicking quickly
+  var timers = {};
+  document.getElementById('taTable').addEventListener('change', function (ev) {
+    var cb = ev.target.closest('.ta-cb');
+    if (!cb) return;
+    var slug = cb.dataset.slug;
+    clearTimeout(timers[slug]);
+    timers[slug] = setTimeout(function () { commitRoles(slug); }, 300);
+  });
+
+  document.getElementById('taTable').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('.ta-reset-btn');
+    if (!btn) return;
+    var slug = btn.dataset.slug;
+    saveRoles(slug, [], 'reset');
+  });
+})();
+</script>
+{% endblock %}
